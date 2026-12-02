@@ -2,14 +2,15 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\LaptopController;
-use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\ServiceTrackingController; 
+use App\Http\Controllers\PembayaranPenilaianController;
 use App\Http\Controllers\PenilaianController;
-use App\Http\Controllers\ServisController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ServiceController;
+use App\Http\Controllers\ServiceTrackingController;
 use App\Http\Controllers\ServiceUpdateController;
+use App\Http\Controllers\ServisController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\PembayaranPenilaianController;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -40,7 +41,6 @@ Route::middleware('auth')->group(function () {
     Route::view('/bookings/create', 'bookings.create')->name('bookings.create');
     Route::view('/bookings/detail', 'bookings.show')->name('bookings.show');
 
-    
     // Service progress per laptop: customers see their own laptops, admin sees all.
     Route::middleware('role:customer,admin')->group(function () {
         Route::get('/laptops', [LaptopController::class, 'index'])->name('laptops.index');
@@ -69,4 +69,12 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin')->group(function () {
         Route::resource('users', UserController::class)->except('show');
     });
+    // Route untuk Modul Katalog Bengkel & Layanan
+    Route::resource('services', ServiceController::class)->except(['show']);
+    Route::get('/services/{bengkel}', [ServiceController::class, 'show'])->name('services.show');
+    Route::get('/services/bengkel/{bengkel}/create', [ServiceController::class, 'createForBengkel'])
+        ->name('services.create.bengkel');
+    Route::post('/services/bengkel/{bengkel}', [ServiceController::class, 'storeForBengkel'])
+        ->name('services.store.bengkel');
 });
+
