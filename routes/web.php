@@ -2,8 +2,19 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProfileController;
+<<<<<<< Updated upstream
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
+=======
+use App\Http\Controllers\ServiceTrackingController;
+use App\Http\Controllers\PenilaianController;
+use App\Http\Controllers\ServisController;
+use App\Http\Controllers\ServiceUpdateController;
+use App\Http\Controllers\UserController;
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\PembayaranPenilaianController;
+use App\Http\Controllers\ServiceBookingController;
+>>>>>>> Stashed changes
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -13,7 +24,7 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
-    Route::get('/', fn () => view('dashboard'))->name('dashboard');
+    Route::get('/', fn() => view('dashboard'))->name('dashboard');
     Route::view('/style-guide', 'style-guide')->name('style-guide');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
@@ -22,12 +33,52 @@ Route::middleware('auth')->group(function () {
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
 
-    Route::view('/bookings', 'bookings.index')->name('bookings.index');
-    Route::view('/bookings/create', 'bookings.create')->name('bookings.create');
-    Route::view('/bookings/detail', 'bookings.show')->name('bookings.show');
+    // Modul 3: Pemesanan Servis Laptop
+    Route::get('/bookings', [ServiceBookingController::class, 'index'])->name('bookings.index');
+    Route::get('/bookings/create', [ServiceBookingController::class, 'create'])->name('bookings.create');
+    Route::post('/bookings', [ServiceBookingController::class, 'store'])->name('bookings.store');
+    Route::get('/bookings/{booking}', [ServiceBookingController::class, 'show'])->name('bookings.show');
+    Route::patch('/bookings/{booking}/reschedule', [ServiceBookingController::class, 'reschedule'])->name('bookings.reschedule');
+    Route::patch('/bookings/{booking}/cancel', [ServiceBookingController::class, 'cancel'])->name('bookings.cancel');
 
+
+<<<<<<< Updated upstream
+=======
+    // Service progress per laptop: customers see their own laptops, admin sees all.
+    Route::middleware('role:customer,admin')->group(function () {
+        Route::get('/laptops', [LaptopController::class, 'index'])->name('laptops.index');
+        Route::get('/service-tracking', [ServiceTrackingController::class, 'index'])->name('tracking.index');
+        Route::get('/laptops/{laptop}', [LaptopController::class, 'show'])->whereNumber('laptop')->name('laptops.show');
+    });
+
+    // Customers register and maintain their own laptops (specs, photo).
+    // Admin is a super user: acts as a customer too, and can manage any laptop.
+    Route::middleware('role:customer,admin')->group(function () {
+        Route::get('/laptops/create', [LaptopController::class, 'create'])->name('laptops.create');
+        Route::post('/laptops', [LaptopController::class, 'store'])->name('laptops.store');
+        Route::get('/laptops/{laptop}/edit', [LaptopController::class, 'edit'])->whereNumber('laptop')->name('laptops.edit');
+        Route::put('/laptops/{laptop}', [LaptopController::class, 'update'])->whereNumber('laptop')->name('laptops.update');
+        Route::delete('/laptops/{laptop}', [LaptopController::class, 'destroy'])->whereNumber('laptop')->name('laptops.destroy');
+    });
+
+    // Admin only: add / edit last / delete last progress update.
+    Route::middleware('role:admin')->prefix('bookings/{booking}/updates')->scopeBindings()->group(function () {
+        Route::post('/', [ServiceUpdateController::class, 'store'])->name('updates.store');
+        Route::put('/{update}', [ServiceUpdateController::class, 'update'])->name('updates.update');
+        Route::delete('/{update}', [ServiceUpdateController::class, 'destroy'])->name('updates.destroy');
+    });
+
+>>>>>>> Stashed changes
     // Admin only: manage all users.
     Route::middleware('role:admin')->group(function () {
         Route::resource('users', UserController::class)->except('show');
     });
+
+    // Modul 3: Pemesanan Servis Laptop 
+    Route::get('/bookings', [ServiceBookingController::class, 'index'])->name('bookings.index');
+    Route::get('/bookings/create', [ServiceBookingController::class, 'create'])->name('bookings.create');
+    Route::post('/bookings', [ServiceBookingController::class, 'store'])->name('bookings.store');
+    Route::get('/bookings/{booking}', [ServiceBookingController::class, 'show'])->name('bookings.show');
+    Route::patch('/bookings/{booking}/reschedule', [ServiceBookingController::class, 'reschedule'])->name('bookings.reschedule');
+    Route::patch('/bookings/{booking}/cancel', [ServiceBookingController::class, 'cancel'])->name('bookings.cancel');
 });
