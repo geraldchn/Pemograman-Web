@@ -29,6 +29,11 @@ class ServiceBooking extends Model
         return ['scheduled_at' => 'datetime'];
     }
 
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
     public function laptop(): BelongsTo
     {
         return $this->belongsTo(Laptop::class);
