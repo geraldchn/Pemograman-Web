@@ -2,6 +2,26 @@
 
 namespace App\Models;
 
+<<<<<<< HEAD
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Bengkel extends Model
+{
+    protected $table = 'bengkels';
+
+    protected $fillable = [
+        'nama',
+        'alamat',
+        'jam_buka',
+        'kuota_harian',
+        'is_open',
+    ];
+
+    public function services(): HasMany
+    {
+        return $this->hasMany(Service::class, 'bengkel_id');
+=======
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -81,5 +101,6 @@ class Bengkel extends Model
     public function sisaKuotaHariIni(): int
     {
         return max(0, $this->kuota_harian - $this->kuotaTerpakaiHariIni());
+>>>>>>> main
     }
 }

@@ -17,6 +17,7 @@
     <link href="{{ asset('css/techcare-tokens.css') }}" rel="stylesheet">
     <link href="{{ asset('css/techcare-theme.css') }}" rel="stylesheet">
     <link href="{{ asset('css/techcare-laptop3d.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     @stack('styles')
     <style>
     [data-bs-theme="dark"] .app-main__outer { background: #14171a; }
@@ -160,6 +161,12 @@
                             </li>
                         @endif
 
+                        <li>
+                            <a href="{{ route('services.index') }}" class="{{ request()->routeIs('services*') ? 'mm-active' : '' }}">
+                                <i class="metismenu-icon pe-7s-box2"></i> Service Catalog
+                            </a>
+                        </li>
+
                         @if (auth()->user()->hasRole('admin'))
                             <li class="app-sidebar__heading">Administration</li>
                             <li>
@@ -177,26 +184,26 @@
                         </li>
 
                         <li class="app-sidebar__heading">Techcare</li>
-                            <li>
-                                <a href="{{ route('bookings.index') }}" class="{{ request()->routeIs('bookings.*') ? 'mm-active' : '' }}">
-                                    <i class="metismenu-icon pe-7s-date"></i> Booking Servis
-                                </a>
-                            </li>
                         <li>
-                              <a href="{{ route('pembayaran.index') }}" class="{{ request()->routeIs('pembayaran.*') ? 'mm-active' : '' }}">
-                                    <i class="metismenu-icon pe-7s-credit"></i> Pembayaran Servis
-                           </a>
-                            </li>
+                            <a href="{{ route('bookings.index') }}" class="{{ request()->routeIs('bookings.*') ? 'mm-active' : '' }}">
+                                <i class="metismenu-icon pe-7s-date"></i> Booking Servis
+                            </a>
+                        </li>
                         <li>
-                           <a href="{{ route('penilaian.index') }}" class="{{ request()->routeIs('penilaian.*') ? 'mm-active' : '' }}">
-                                    <i class="metismenu-icon pe-7s-star"></i> Penilaian Layanan
-                           </a>
-                            </li>
-                            @if (auth()->user()->hasRole('admin', 'admin_bengkel'))
+                            <a href="{{ route('pembayaran.index') }}" class="{{ request()->routeIs('pembayaran.*') ? 'mm-active' : '' }}">
+                                <i class="metismenu-icon pe-7s-credit"></i> Pembayaran Servis
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('penilaian.index') }}" class="{{ request()->routeIs('penilaian.*') ? 'mm-active' : '' }}">
+                                <i class="metismenu-icon pe-7s-star"></i> Penilaian Layanan
+                            </a>
+                        </li>
+                        @if (auth()->user()->hasRole('admin', 'admin_bengkel'))
                             <li>
-                                <a href="{{ route('bengkels.index') }}" class="{{ request()->routeIs('bengkels.*') ? 'mm-active' : '' }}">
-                                    <i class="metismenu-icon pe-7s-home"></i> Kelola Bengkel
-                                </a>
+                                    <a href="{{ route('bengkels.index') }}" class="{{ request()->routeIs('bengkels.*') ? 'mm-active' : '' }}">
+                                        <i class="metismenu-icon pe-7s-home"></i> Kelola Bengkel
+                                    </a>
                             </li>
                         @endif
                             
