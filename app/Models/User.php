@@ -56,7 +56,7 @@ class User extends Authenticatable
     public function avatarUrl(): string
     {
         return $this->avatar
-            ? asset('storage/'.$this->avatar)
+            ? asset('storage/' . $this->avatar)
             : asset('architectui/assets/images/avatars/1.jpg');
     }
 }

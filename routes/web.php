@@ -3,13 +3,14 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\LaptopController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\ServiceTrackingController; 
+use App\Http\Controllers\ServiceTrackingController;
 use App\Http\Controllers\PenilaianController;
 use App\Http\Controllers\ServisController;
 use App\Http\Controllers\ServiceUpdateController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PembayaranPenilaianController;
+use App\Http\Controllers\ServiceBookingController;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -19,7 +20,7 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
-    Route::get('/', fn () => view('dashboard'))->name('dashboard');
+    Route::get('/', fn() => view('dashboard'))->name('dashboard');
     Route::view('/style-guide', 'style-guide')->name('style-guide');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/pembayaran', [PembayaranPenilaianController::class, 'pembayaranIndex'])->name('pembayaran.index');
@@ -36,12 +37,15 @@ Route::middleware('auth')->group(function () {
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
 
-    Route::view('/bookings', 'bookings.index')->name('bookings.index');
-    Route::view('/bookings/create', 'bookings.create')->name('bookings.create');
-    Route::view('/bookings/detail', 'bookings.show')->name('bookings.show');
+    // Modul 3: Pemesanan Servis Laptop
+    Route::get('/bookings', [ServiceBookingController::class, 'index'])->name('bookings.index');
+    Route::get('/bookings/create', [ServiceBookingController::class, 'create'])->name('bookings.create');
+    Route::post('/bookings', [ServiceBookingController::class, 'store'])->name('bookings.store');
+    Route::get('/bookings/{booking}', [ServiceBookingController::class, 'show'])->name('bookings.show');
+    Route::patch('/bookings/{booking}/reschedule', [ServiceBookingController::class, 'reschedule'])->name('bookings.reschedule');
+    Route::patch('/bookings/{booking}/cancel', [ServiceBookingController::class, 'cancel'])->name('bookings.cancel');
 
-    
-    // Service progress per laptop: customers see their own laptops, admin sees all.
+    // Service progress per laptop
     Route::middleware('role:customer,admin')->group(function () {
         Route::get('/laptops', [LaptopController::class, 'index'])->name('laptops.index');
         Route::get('/service-tracking', [ServiceTrackingController::class, 'index'])->name('tracking.index');
