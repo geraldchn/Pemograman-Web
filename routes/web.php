@@ -10,7 +10,6 @@ use App\Http\Controllers\ServiceUpdateController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PembayaranPenilaianController;
-use App\Http\Controllers\ServiceBookingController;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
