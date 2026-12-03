@@ -2,26 +2,6 @@
 
 namespace App\Models;
 
-<<<<<<< HEAD
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-
-class Bengkel extends Model
-{
-    protected $table = 'bengkels';
-
-    protected $fillable = [
-        'nama',
-        'alamat',
-        'jam_buka',
-        'kuota_harian',
-        'is_open',
-    ];
-
-    public function services(): HasMany
-    {
-        return $this->hasMany(Service::class, 'bengkel_id');
-=======
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -57,6 +37,11 @@ class Bengkel extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    public function services(): HasMany
+    {
+        return $this->hasMany(Service::class, 'bengkel_id');
+    }
+
     public function bookings(): HasMany
     {
         return $this->hasMany(ServiceBooking::class, 'bengkel_id');
@@ -83,24 +68,23 @@ class Bengkel extends Model
         return false;
     }
 
-    /**
-     * Menghitung kuota terpakai hari ini (terhubung ke tabel booking Modul 3).
-     */
+    /** Jumlah booking (selain yang batal) pada tanggal tertentu. */
+    public function kuotaTerpakai(string $tanggal, ?int $kecualiBookingId = null): int
+    {
+        return $this->bookings()
+            ->whereDate('scheduled_at', $tanggal)
+            ->where('status', '!=', 'cancelled')
+            ->when($kecualiBookingId, fn ($q) => $q->where('id', '!=', $kecualiBookingId))
+            ->count();
+    }
+
     public function kuotaTerpakaiHariIni(): int
     {
-        if (Schema::hasTable('service_bookings') && Schema::hasColumn('service_bookings', 'bengkel_id')) {
-            return DB::table('service_bookings')
-                ->where('bengkel_id', $this->id)
-                ->whereDate('scheduled_at', now()->toDateString())
-                ->count();
-        }
-
-        return 0;
+        return $this->kuotaTerpakai(now()->toDateString());
     }
 
     public function sisaKuotaHariIni(): int
     {
         return max(0, $this->kuota_harian - $this->kuotaTerpakaiHariIni());
->>>>>>> main
     }
 }

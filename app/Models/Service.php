@@ -11,6 +11,7 @@ class Service extends Model
         'bengkel_id',
         'nama_layanan',
         'kategori',
+        'deskripsi',
         'estimasi_waktu',
         'harga',
     ];

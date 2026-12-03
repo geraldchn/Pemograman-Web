@@ -27,5 +27,6 @@ class DatabaseSeeder extends Seeder
 
         // Simulated laptops, bookings, and progress timelines (until those modules exist).
         $this->call(ServiceDemoSeeder::class);
+        $this->call(BengkelSeeder::class);
     }
 }

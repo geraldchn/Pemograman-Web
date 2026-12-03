@@ -123,10 +123,16 @@
         <i class="fa fa-tools me-2"></i> Katalog Layanan Servis
     </div>
     <div class="card-body">
-        {{-- Bagian ini siap diisi @include daftar layanan milik Christopher (Modul 2) berdasarkan $bengkel->id --}}
-        <p class="text-muted mb-0">
-            Daftar layanan servis dan estimasi harga untuk <strong>{{ $bengkel->nama }}</strong> akan ditampilkan di sini.
-        </p>
+        <ul class="list-group list-group-flush">
+            @forelse ($bengkel->services as $layanan)
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>{{ $layanan->nama_layanan }}</span>
+                    <span class="fw-semibold">Rp {{ number_format($layanan->harga, 0, ',', '.') }}</span>
+                </li>
+            @empty
+                <li class="list-group-item text-muted">Belum ada layanan untuk bengkel ini.</li>
+            @endforelse
+        </ul>
     </div>
 </div>
 @endsection

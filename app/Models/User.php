@@ -20,6 +20,7 @@ class User extends Authenticatable
     public const ROLE_CUSTOMER = 'customer';
     public const ROLE_ADMIN = 'admin';
     public const ROLE_TEKNISI = 'teknisi';
+    public const ROLE_ADMIN_BENGKEL = 'admin_bengkel';
 
     /**
      * Get the attributes that should be cast.
@@ -49,6 +50,7 @@ class User extends Authenticatable
         return match ($this->role) {
             self::ROLE_ADMIN => 'Administrator',
             self::ROLE_TEKNISI => 'Technician',
+            self::ROLE_ADMIN_BENGKEL => 'Workshop Admin',
             default => 'Customer',
         };
     }

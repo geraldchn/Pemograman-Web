@@ -13,10 +13,10 @@ return new class extends Migration
                 $table->foreignId('user_id')->nullable()->after('id')->constrained()->cascadeOnDelete();
             }
             if (!Schema::hasColumn('service_bookings', 'workshop_name')) {
-                $table->string('workshop_name')->after('laptop_id');
+                $table->string('workshop_name')->default('')->after('laptop_id');
             }
             if (!Schema::hasColumn('service_bookings', 'service_name')) {
-                $table->string('service_name')->after('workshop_name');
+                $table->string('service_name')->default('')->after('workshop_name');
             }
             if (!Schema::hasColumn('service_bookings', 'service_method')) {
                 $table->enum('service_method', ['walk-in', 'on-site', 'delivery'])->default('walk-in')->after('service_name');
