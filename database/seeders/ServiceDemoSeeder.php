@@ -71,6 +71,9 @@ class ServiceDemoSeeder extends Seeder
     private function booking(Laptop $laptop, string $issue, $createdAt, $scheduledAt = null)
     {
         $booking = $laptop->bookings()->create([
+            'user_id' => $laptop->user_id,
+            'workshop_name' => 'Belum ditentukan',
+            'service_name' => 'Servis laptop',
             'issue' => $issue,
             'scheduled_at' => $scheduledAt ?? $createdAt->copy()->addHours(2),
         ]);

@@ -57,25 +57,27 @@
                 </div>
 
                 <div class="col-md-6">
-                    <label for="workshop_name" class="form-label fw-semibold">Pilih Bengkel</label>
-                    <select id="workshop_name" name="workshop_name" class="form-select" required>
-                        <option value="" selected disabled>-- Pilih Bengkel Tujuan --</option>
+                    <label for="bengkel_id" class="form-label fw-semibold">Pilih Bengkel</label>
+                    <select id="bengkel_id" name="bengkel_id" class="form-select" required>
+                        <option value="">-- Pilih Bengkel Tujuan --</option>
                         @foreach ($bengkels as $bengkel)
-                        <option value="{{ $bengkel['nama'] }}" @selected(old('workshop_name')===$bengkel['nama'])>
-                            {{ $bengkel['nama'] }} ({{ $bengkel['is_open'] ? 'Buka - Kuota ' . $bengkel['kuota_harian'] . '/hari' : 'Tutup' }})
+                        <option value="{{ $bengkel->id }}" @selected(old('bengkel_id', request('bengkel_id'))==$bengkel->id) @disabled(! $bengkel->is_open)>
+                            {{ $bengkel->nama }} ({{ $bengkel->is_open ? 'Buka - Kuota ' . $bengkel->kuota_harian . '/hari' : 'Tutup' }})
                         </option>
                         @endforeach
                     </select>
                 </div>
 
                 <div class="col-md-6">
-                    <label for="service_name" class="form-label fw-semibold">Pilih Layanan Servis</label>
-                    <select id="service_name" name="service_name" class="form-select" required>
-                        <option value="" data-harga="0" selected disabled>-- Pilih Jenis Layanan --</option>
-                        @foreach ($layanans as $layanan)
-                        <option value="{{ $layanan['nama'] }}" data-harga="{{ $layanan['harga'] }}" @selected(old('service_name')===$layanan['nama'])>
-                            {{ $layanan['nama'] }} - Rp {{ number_format($layanan['harga'], 0, ',', '.') }}
+                    <label for="service_id" class="form-label fw-semibold">Pilih Layanan Servis</label>
+                    <select id="service_id" name="service_id" class="form-select" required>
+                        <option value="" data-harga="0">-- Pilih Jenis Layanan --</option>
+                        @foreach ($bengkels as $bengkel)
+                        @foreach ($bengkel->services as $layanan)
+                        <option value="{{ $layanan->id }}" data-bengkel="{{ $bengkel->id }}" data-harga="{{ $layanan->harga }}" @selected(old('service_id')==$layanan->id)>
+                            {{ $layanan->nama_layanan }} - Rp {{ number_format($layanan->harga, 0, ',', '.') }}
                         </option>
+                        @endforeach
                         @endforeach
                     </select>
                 </div>
@@ -126,13 +128,27 @@
 </div>
 
 <script>
+    const bengkelSelect = document.getElementById('bengkel_id');
+    const serviceSelect = document.getElementById('service_id');
+
     function updateTotalBiaya() {
-        const select = document.getElementById('service_name');
-        const selected = select.options[select.selectedIndex];
+        const selected = serviceSelect.options[serviceSelect.selectedIndex];
         const harga = parseFloat(selected?.getAttribute('data-harga')) || 0;
         document.getElementById('display_total_biaya').textContent = 'Rp ' + harga.toLocaleString('id-ID');
     }
-    document.getElementById('service_name').addEventListener('change', updateTotalBiaya);
-    updateTotalBiaya();
+
+    // Hanya tampilkan layanan milik bengkel yang dipilih
+    function filterLayanan() {
+        for (const option of serviceSelect.options) {
+            if (!option.dataset.bengkel) continue;
+            option.hidden = option.disabled = option.dataset.bengkel !== bengkelSelect.value;
+        }
+        if (serviceSelect.options[serviceSelect.selectedIndex]?.disabled) serviceSelect.value = '';
+        updateTotalBiaya();
+    }
+
+    bengkelSelect.addEventListener('change', filterLayanan);
+    serviceSelect.addEventListener('change', updateTotalBiaya);
+    filterLayanan();
 </script>
 @endsection

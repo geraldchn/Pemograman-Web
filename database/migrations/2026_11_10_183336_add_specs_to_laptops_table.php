@@ -8,17 +8,24 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('laptops', function (Blueprint $table) {
-            $table->unsignedSmallInteger('purchase_year')->nullable()->after('serial_number');
-            $table->string('processor', 100)->nullable()->after('purchase_year');
-            $table->unsignedSmallInteger('ram_gb')->nullable()->after('processor');
-            $table->string('storage', 100)->nullable()->after('ram_gb');
-            $table->string('gpu', 100)->nullable()->after('storage');
-            $table->decimal('screen_size', 3, 1)->nullable()->after('gpu');
-            $table->string('os', 60)->nullable()->after('screen_size');
-            $table->text('notes')->nullable()->after('os');
-            $table->string('photo')->nullable()->after('notes');
-        });
+        $columns = [
+            'purchase_year' => fn (Blueprint $t) => $t->unsignedSmallInteger('purchase_year')->nullable(),
+            'processor' => fn (Blueprint $t) => $t->string('processor', 100)->nullable(),
+            'ram_gb' => fn (Blueprint $t) => $t->unsignedSmallInteger('ram_gb')->nullable(),
+            'storage' => fn (Blueprint $t) => $t->string('storage', 100)->nullable(),
+            'gpu' => fn (Blueprint $t) => $t->string('gpu', 100)->nullable(),
+            'screen_size' => fn (Blueprint $t) => $t->decimal('screen_size', 3, 1)->nullable(),
+            'os' => fn (Blueprint $t) => $t->string('os', 60)->nullable(),
+            'notes' => fn (Blueprint $t) => $t->text('notes')->nullable(),
+            'photo' => fn (Blueprint $t) => $t->string('photo')->nullable(),
+        ];
+
+        // Dilewati per kolom, karena sebagian database sudah memilikinya.
+        foreach ($columns as $name => $add) {
+            if (! Schema::hasColumn('laptops', $name)) {
+                Schema::table('laptops', fn (Blueprint $table) => $add($table));
+            }
+        }
     }
 
     public function down(): void

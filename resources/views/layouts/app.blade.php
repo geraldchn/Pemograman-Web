@@ -167,6 +167,14 @@
                             </li>
                             @endif
 
+                            @if (Route::has('services.index'))
+                            <li>
+                                <a href="{{ route('services.index') }}" class="{{ request()->routeIs('services.*') ? 'mm-active' : '' }}">
+                                    <i class="metismenu-icon pe-7s-note2"></i> Service Catalog
+                                </a>
+                            </li>
+                            @endif
+
                             @if (auth()->user()->hasRole('admin', 'admin_bengkel', 'technician', 'customer'))
                             @php
                             $trackingActive = request()->routeIs('tracking.*')
@@ -199,7 +207,7 @@
                             </li>
                             @endif
 
-                            <li class="app-sidebar__heading">Devices & Workshops</li>
+                            <li class="app-sidebar__heading">Devices &amp; Workshops</li>
                             @if (auth()->user()->hasRole('admin', 'customer') && Route::has('laptops.index'))
                             <li>
                                 <a href="{{ route('laptops.index') }}" class="{{ $laptopsActive ? 'mm-active' : '' }}">
@@ -217,7 +225,7 @@
                             </li>
                             @endif
 
-                            <li class="app-sidebar__heading">Account & Administration</li>
+                            <li class="app-sidebar__heading">Account &amp; Administration</li>
                             @if (Route::has('profile'))
                             <li>
                                 <a href="{{ route('profile') }}" class="{{ request()->routeIs('profile*') ? 'mm-active' : '' }}">

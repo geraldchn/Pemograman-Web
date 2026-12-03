@@ -1,17 +1,18 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BengkelController;
 use App\Http\Controllers\LaptopController;
+use App\Http\Controllers\PembayaranPenilaianController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ServiceTrackingController;
 use App\Http\Controllers\PenilaianController;
-use App\Http\Controllers\ServisController;
+use App\Http\Controllers\ServiceBookingController;
+use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\ServiceUpdateController;
+use App\Http\Controllers\ServisController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\PembayaranPenilaianController;
-use App\Http\Controllers\ServiceBookingController;
-use App\Http\Controllers\BengkelController;
 use App\Http\Controllers\DashboardController;
 
 Route::middleware('auth')->group(function () {
@@ -55,6 +56,7 @@ Route::middleware('auth')->group(function () {
     Route::patch('/bookings/{booking}/reschedule', [ServiceBookingController::class, 'reschedule'])->name('bookings.reschedule');
     Route::patch('/bookings/{booking}/cancel', [ServiceBookingController::class, 'cancel'])->name('bookings.cancel');
 
+    // Service progress per laptop: customers see their own laptops, admin sees all.
     // Service progress per laptop
     Route::middleware('role:customer,admin')->group(function () {
         Route::get('/laptops', [LaptopController::class, 'index'])->name('laptops.index');
@@ -83,4 +85,20 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin')->group(function () {
         Route::resource('users', UserController::class)->except('show');
     });
+
+    // Modul 1: Pengelolaan Profil Bengkel
+    Route::middleware('role:admin,admin_bengkel')->group(function () {
+        Route::resource('bengkels', BengkelController::class)->except('show');
+        Route::patch('/bengkels/{bengkel}/toggle-status', [BengkelController::class, 'toggleStatus'])->name('bengkels.toggle-status');
+    });
+    Route::get('/bengkels/{bengkel}', [BengkelController::class, 'show'])->whereNumber('bengkel')->name('bengkels.show');
+
+    // Modul 2: Katalog Bengkel & Layanan (lihat: semua user, kelola: admin)
+    Route::get('/services', [ServiceController::class, 'index'])->name('services.index');
+    Route::middleware('role:admin,admin_bengkel')->group(function () {
+        Route::resource('services', ServiceController::class)->except(['index', 'show']);
+        Route::get('/services/bengkel/{bengkel}/create', [ServiceController::class, 'createForBengkel'])->name('services.create.bengkel');
+        Route::post('/services/bengkel/{bengkel}', [ServiceController::class, 'storeForBengkel'])->name('services.store.bengkel');
+    });
+    Route::get('/services/{bengkel}', [ServiceController::class, 'show'])->whereNumber('bengkel')->name('services.show');
 });
