@@ -9,7 +9,19 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['laptop_id', 'issue', 'scheduled_at'])]
+#[Fillable([
+    'user_id',
+    'laptop_id',
+    'workshop_name',
+    'service_name',
+    'service_method',
+    'scheduled_at',
+    'issue',
+    'status',
+    'total_cost',
+    'created_at',
+    'updated_at',
+])]
 class ServiceBooking extends Model
 {
     protected function casts(): array
@@ -40,6 +52,6 @@ class ServiceBooking extends Model
 
     public function code(): string
     {
-        return 'TC-'.str_pad((string) $this->id, 5, '0', STR_PAD_LEFT);
+        return 'TC-' . str_pad((string) $this->id, 5, '0', STR_PAD_LEFT);
     }
 }
