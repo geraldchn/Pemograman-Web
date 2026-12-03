@@ -1,20 +1,16 @@
 <?php
 
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\ProfileController;
-<<<<<<< Updated upstream
-use App\Http\Controllers\UserController;
-use Illuminate\Support\Facades\Route;
-=======
-use App\Http\Controllers\ServiceTrackingController;
-use App\Http\Controllers\PenilaianController;
-use App\Http\Controllers\ServisController;
-use App\Http\Controllers\ServiceUpdateController;
-use App\Http\Controllers\UserController;
-use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\LaptopController;
 use App\Http\Controllers\PembayaranPenilaianController;
+use App\Http\Controllers\PenilaianController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ServiceBookingController;
->>>>>>> Stashed changes
+use App\Http\Controllers\ServiceTrackingController;
+use App\Http\Controllers\ServiceUpdateController;
+use App\Http\Controllers\ServisController;
+use App\Http\Controllers\UserController;
+use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -41,9 +37,6 @@ Route::middleware('auth')->group(function () {
     Route::patch('/bookings/{booking}/reschedule', [ServiceBookingController::class, 'reschedule'])->name('bookings.reschedule');
     Route::patch('/bookings/{booking}/cancel', [ServiceBookingController::class, 'cancel'])->name('bookings.cancel');
 
-
-<<<<<<< Updated upstream
-=======
     // Service progress per laptop: customers see their own laptops, admin sees all.
     Route::middleware('role:customer,admin')->group(function () {
         Route::get('/laptops', [LaptopController::class, 'index'])->name('laptops.index');
@@ -68,17 +61,8 @@ Route::middleware('auth')->group(function () {
         Route::delete('/{update}', [ServiceUpdateController::class, 'destroy'])->name('updates.destroy');
     });
 
->>>>>>> Stashed changes
     // Admin only: manage all users.
     Route::middleware('role:admin')->group(function () {
         Route::resource('users', UserController::class)->except('show');
     });
-
-    // Modul 3: Pemesanan Servis Laptop 
-    Route::get('/bookings', [ServiceBookingController::class, 'index'])->name('bookings.index');
-    Route::get('/bookings/create', [ServiceBookingController::class, 'create'])->name('bookings.create');
-    Route::post('/bookings', [ServiceBookingController::class, 'store'])->name('bookings.store');
-    Route::get('/bookings/{booking}', [ServiceBookingController::class, 'show'])->name('bookings.show');
-    Route::patch('/bookings/{booking}/reschedule', [ServiceBookingController::class, 'reschedule'])->name('bookings.reschedule');
-    Route::patch('/bookings/{booking}/cancel', [ServiceBookingController::class, 'cancel'])->name('bookings.cancel');
 });
