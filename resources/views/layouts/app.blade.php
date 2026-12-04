@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no">
+    <meta name="msapplication-tap-highlight" content="no">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <title>@yield('title', 'Techcare')</title>
+    <script>
+    document.documentElement.setAttribute('data-bs-theme', localStorage.getItem('theme') || 'light');
+    </script>
+
+    <link rel="icon" type="image/png" href="{{ asset('images/logo/favicon.png') }}">
+    <link href="{{ asset('architectui/assets/styles/main.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/techcare-tokens.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/techcare-theme.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/techcare-laptop3d.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    @stack('styles')
+    <style>
+    [data-bs-theme="dark"] .app-main__outer { background: #14171a; }
+    [data-bs-theme="dark"] .app-footer { background: #1b1f23 !important; color: #adb5bd; }
+    [data-bs-theme="dark"] .card { background-color: #212529; }
+    [data-bs-theme="dark"] .card-header { background-color: #2b3035 !important; color: #dee2e6; }
+    [data-bs-theme="dark"] .app-page-title { background: transparent; }
+    [data-bs-theme="dark"] .app-page-title,
+    [data-bs-theme="dark"] .page-title-heading,
+    [data-bs-theme="dark"] .widget-heading { color: #dee2e6; }
+    [data-bs-theme="dark"] .table { --bs-table-color: #dee2e6; }
+    </style>
+
+    <script defer src="{{ asset('architectui/assets/scripts/main.js') }}"></script>
+    <script defer src="{{ asset('js/techcare-laptop3d.js') }}"></script>
+    <script defer src="{{ asset('architectui/assets/scripts/demo.js') }}"></script>
+    <script defer src="{{ asset('architectui/assets/scripts/toastr.js') }}"></script>
+    <script defer src="{{ asset('architectui/assets/scripts/scrollbar.js') }}"></script>
+    <script defer src="{{ asset('architectui/assets/scripts/chart_js.js') }}"></script>
+    @stack('scripts')
+</head>
+
+<body>
+<div class="app-container app-theme-white body-tabs-shadow fixed-sidebar fixed-header">
+
+    {{-- ========== HEADER ========== --}}
+    <div class="app-header header-shadow">
+        <div class="app-header__logo">
+            <div class="logo-src"></div>
+            <div class="header__pane ms-auto">
+                <button type="button" class="hamburger close-sidebar-btn hamburger--elastic" data-class="closed-sidebar">
+                    <span class="hamburger-box"><span class="hamburger-inner"></span></span>
+                </button>
+            </div>
+        </div>
+
+        <div class="app-header__mobile-menu">
+            <button type="button" class="hamburger hamburger--elastic mobile-toggle-nav">
+                <span class="hamburger-box"><span class="hamburger-inner"></span></span>
+            </button>
+        </div>
+
+        <div class="app-header__menu">
+            <button type="button" class="btn-icon btn-icon-only btn btn-primary btn-sm mobile-toggle-header-nav">
+                <span class="btn-icon-wrapper"><i class="fa fa-ellipsis-v fa-w-6"></i></span>
+            </button>
+        </div>
+
+        <div class="app-header__content">
+            <div class="app-header-left">
+                <div class="search-wrapper">
+                    <div class="input-holder">
+                        <input class="search-input" placeholder="Type to search">
+                        <button class="search-icon"><span></span></button>
+                    </div>
+                    <button class="btn-close"></button>
+                </div>
+            </div>
+
+            <div class="app-header-right">
+                 <button type="button" id="theme-toggle" class="btn btn-sm btn-outline-secondary me-3" title="Toggle theme">
+                    <i class="fa fa-moon" id="theme-icon"></i>
+                </button>
+                <div class="header-btn-lg pe-0">
+                    <div class="widget-content p-0">
+                        <div class="widget-content-wrapper">
+                            <div class="widget-content-left">
+                                <div class="btn-group">
+                                    <a data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="p-0 btn">
+                                        <img width="42" height="42" class="rounded-circle" style="object-fit:cover"
+                                             src="{{ auth()->user()->avatarUrl() }}" alt="">
+                                        <i class="fa fa-angle-down ms-2 opacity-8"></i>
+                                    </a>
+                                    <div tabindex="-1" role="menu" aria-hidden="true" class="dropdown-menu dropdown-menu-right">
+                                        <a href="{{ route('profile') }}" class="dropdown-item">Profile</a>
+                                        <div tabindex="-1" class="dropdown-divider"></div>
+                                        <form method="POST" action="{{ route('logout') }}">
+                                            @csrf
+                                            <button type="submit" class="dropdown-item">Log out</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="widget-content-left ms-3 header-user-info">
+                                <div class="widget-heading">{{ auth()->user()->name }}</div>
+                                <div class="widget-subheading">{{ auth()->user()->roleLabel() }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ========== BODY ========== --}}
+    <div class="app-main">
+
+        {{-- Sidebar --}}
+        <div class="app-sidebar sidebar-shadow">
+            <div class="app-header__logo">
+                <div class="logo-src"></div>
+                <div class="header__pane ms-auto">
+                    <button type="button" class="hamburger close-sidebar-btn hamburger--elastic" data-class="closed-sidebar">
+                        <span class="hamburger-box"><span class="hamburger-inner"></span></span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="scrollbar-sidebar">
+                <div class="app-sidebar__inner">
+                    <ul class="vertical-nav-menu">
+                        <li class="app-sidebar__heading">Menu</li>
+                        <li>
+                            <a href="{{ url('/') }}" class="{{ request()->is('/') ? 'mm-active' : '' }}">
+                                <i class="metismenu-icon pe-7s-rocket"></i> Dashboard
+                            </a>
+                        </li>
+
+                        <li>
+                            <a href="{{ route('profile') }}" class="{{ request()->routeIs('profile*') ? 'mm-active' : '' }}">
+                                <i class="metismenu-icon pe-7s-user"></i> My Profile
+                            </a>
+                        </li>
+
+                        @if (auth()->user()->hasRole('admin', 'customer'))
+                            @php
+                                $trackingActive = request()->routeIs('tracking.*')
+                                    || (request()->routeIs('laptops.show') && request('from') === 'tracking');
+                                $laptopsActive = request()->routeIs('laptops.*') && ! $trackingActive;
+                            @endphp
+                            <li>
+                                <a href="{{ route('laptops.index') }}" class="{{ $laptopsActive ? 'mm-active' : '' }}">
+                                    <i class="metismenu-icon pe-7s-note2"></i>
+                                    {{ auth()->user()->hasRole('admin') ? 'Laptops' : 'My Laptops' }}
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ route('tracking.index') }}" class="{{ $trackingActive ? 'mm-active' : '' }}">
+                                    <i class="metismenu-icon pe-7s-tools"></i> Service Tracking
+                                </a>
+                            </li>
+                        @endif
+
+                        <li>
+                            <a href="{{ route('services.index') }}" class="{{ request()->routeIs('services*') ? 'mm-active' : '' }}">
+                                <i class="metismenu-icon pe-7s-box2"></i> Service Catalog
+                            </a>
+                        </li>
+
+                        @if (auth()->user()->hasRole('admin'))
+                            <li class="app-sidebar__heading">Administration</li>
+                            <li>
+                                <a href="{{ route('users.index') }}" class="{{ request()->routeIs('users.*') ? 'mm-active' : '' }}">
+                                    <i class="metismenu-icon pe-7s-users"></i> Manage Users
+                                </a>
+                            </li>
+                        @endif
+
+                        <li class="app-sidebar__heading">Developer</li>
+                        <li>
+                            <a href="{{ route('style-guide') }}" class="{{ request()->routeIs('style-guide') ? 'mm-active' : '' }}">
+                                <i class="metismenu-icon pe-7s-paint-bucket"></i> Style Guide
+                            </a>
+                        </li>
+
+                        <li class="app-sidebar__heading">Techcare</li>
+                        <li>
+                            <a href="{{ route('bookings.index') }}" class="{{ request()->routeIs('bookings.*') ? 'mm-active' : '' }}">
+                                <i class="metismenu-icon pe-7s-date"></i> Booking Servis
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('pembayaran.index') }}" class="{{ request()->routeIs('pembayaran.*') ? 'mm-active' : '' }}">
+                                <i class="metismenu-icon pe-7s-credit"></i> Pembayaran Servis
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('penilaian.index') }}" class="{{ request()->routeIs('penilaian.*') ? 'mm-active' : '' }}">
+                                <i class="metismenu-icon pe-7s-star"></i> Penilaian Layanan
+                            </a>
+                        </li>
+                        @if (auth()->user()->hasRole('admin', 'admin_bengkel'))
+                            <li>
+                                    <a href="{{ route('bengkels.index') }}" class="{{ request()->routeIs('bengkels.*') ? 'mm-active' : '' }}">
+                                        <i class="metismenu-icon pe-7s-home"></i> Kelola Bengkel
+                                    </a>
+                            </li>
+                        @endif
+                            
+                        {{-- Tambahkan menu Techcare di sini --}}
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        {{-- Konten halaman --}}
+        <div class="app-main__outer">
+            <div class="app-main__inner">
+                @yield('content')
+            </div>
+
+            <div class="app-wrapper-footer">
+                <div class="app-footer">
+                    <div class="app-footer__inner">
+                        <div class="app-footer-left">
+                            <span class="nav-link">&copy; {{ date('Y') }} Techcare</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const html = document.documentElement;
+        const header = document.querySelector('.app-header');
+        const sidebar = document.querySelector('.app-sidebar');
+        const icon = document.getElementById('theme-icon');
+
+        function applyTheme(theme) {
+            const dark = theme === 'dark';
+            html.setAttribute('data-bs-theme', theme);
+            header.classList.toggle('bg-dark', dark);
+            header.classList.toggle('header-text-light', dark);
+            sidebar.classList.toggle('bg-dark', dark);
+            sidebar.classList.toggle('sidebar-text-light', dark);
+            icon.className = dark ? 'fa fa-sun' : 'fa fa-moon';
+            localStorage.setItem('theme', theme);
+        }
+
+        applyTheme(localStorage.getItem('theme') || 'light');
+
+        document.getElementById('theme-toggle').addEventListener('click', function () {
+            applyTheme(html.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark');
+        });
+    });
+</script>
+</html>

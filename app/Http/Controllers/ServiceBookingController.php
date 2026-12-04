@@ -1,0 +1,127 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\ServiceStatus;
+use App\Models\Bengkel;
+use App\Models\Laptop;
+use App\Models\ServiceBooking;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class ServiceBookingController extends Controller
+{
+    public function index()
+    {
+        $bookings = ServiceBooking::with('laptop')
+            ->whereHas('laptop', fn($q) => $q->where('user_id', Auth::id()))
+            ->latest()
+            ->get();
+
+        return view('bookings.index', compact('bookings'));
+    }
+
+    public function create()
+    {
+        return view('bookings.create', [
+            'laptops'  => Laptop::where('user_id', Auth::id())->get(),
+            'bengkels' => Bengkel::with('services')->orderBy('nama')->get(),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'laptop_id'      => 'required|exists:laptops,id',
+            'bengkel_id'     => 'required|exists:bengkels,id',
+            'service_id'     => 'required|exists:services,id',
+            'scheduled_at'   => 'required|date|after_or_equal:today',
+            'service_method' => 'required|in:walk-in,on-site,delivery',
+            'issue'          => 'required|string|min:5',
+        ]);
+
+        // Pastikan laptop yang dipilih benar-benar milik user yang sedang login
+        $laptop = Laptop::where('id', $validated['laptop_id'])
+            ->where('user_id', Auth::id())
+            ->firstOrFail();
+
+        $bengkel = Bengkel::findOrFail($validated['bengkel_id']);
+        $layanan = $bengkel->services()->find($validated['service_id']);
+
+        if (! $layanan) {
+            return back()->withInput()->with('error', 'Layanan tidak tersedia di bengkel tersebut.');
+        }
+
+        if (! $bengkel->is_open) {
+            return back()->withInput()->with('error', 'Booking ditolak: Bengkel yang dipilih sedang tutup.');
+        }
+
+        if ($bengkel->kuotaTerpakai($validated['scheduled_at']) >= $bengkel->kuota_harian) {
+            return back()->withInput()->with('error', 'Booking ditolak: Kuota harian bengkel pada tanggal tersebut sudah penuh.');
+        }
+
+        ServiceBooking::create([
+            'user_id'        => Auth::id(),
+            'laptop_id'      => $laptop->id,
+            'bengkel_id'     => $bengkel->id,
+            'workshop_name'  => $bengkel->nama,
+            'service_name'   => $layanan->nama_layanan,
+            'service_method' => $validated['service_method'],
+            'issue'          => $validated['issue'],
+            'scheduled_at'   => $validated['scheduled_at'],
+            'total_cost'     => $layanan->harga,
+            'status'         => 'received',
+        ]);
+
+        return redirect()->route('bookings.index')->with('success', 'Booking servis berhasil dibuat!');
+    }
+
+    public function show(ServiceBooking $booking)
+    {
+        abort_if($booking->laptop->user_id !== Auth::id(), 403);
+        $booking->load('laptop');
+
+        return view('bookings.show', compact('booking'));
+    }
+
+    public function reschedule(Request $request, ServiceBooking $booking)
+    {
+        abort_if($booking->laptop->user_id !== Auth::id(), 403);
+
+        if ($booking->status !== 'received') {
+            return back()->with('error', 'Jadwal hanya dapat diubah selama status masih Received.');
+        }
+
+        $validated = $request->validate([
+            'scheduled_at' => 'required|date|after_or_equal:today',
+        ]);
+
+        $bengkel = $booking->bengkel;
+
+        if ($bengkel && $bengkel->kuotaTerpakai($validated['scheduled_at'], $booking->id) >= $bengkel->kuota_harian) {
+            return back()->with('error', 'Gagal ubah jadwal: Kuota bengkel pada tanggal baru sudah penuh.');
+        }
+
+        $booking->update(['scheduled_at' => $validated['scheduled_at']]);
+
+        return back()->with('success', 'Jadwal booking berhasil diperbarui.');
+    }
+
+    public function cancel(ServiceBooking $booking)
+    {
+        abort_if($booking->laptop->user_id !== Auth::id(), 403);
+
+        if ($booking->status !== 'received') {
+            return back()->with('error', 'Booking hanya dapat dibatalkan sebelum status Repairing.');
+        }
+
+        // Dicatat di timeline agar Service Tracking ikut berubah; status booking tersinkron otomatis.
+        $booking->updates()->create([
+            'user_id' => Auth::id(),
+            'status'  => ServiceStatus::Cancelled,
+            'note'    => 'Booking dibatalkan oleh pelanggan.',
+        ]);
+
+        return redirect()->route('bookings.index')->with('success', 'Booking berhasil dibatalkan.');
+    }
+}
