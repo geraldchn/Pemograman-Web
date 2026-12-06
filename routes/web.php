@@ -29,11 +29,11 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-    // Pembayaran: pelanggan melihat tagihan sendiri dan konfirmasi bayar; admin mengelola.
+    // Pembayaran: semua user (data sendiri), konfirmasi bayar oleh pelanggan, kelola oleh admin/admin bengkel.
     Route::get('/pembayaran', [PembayaranPenilaianController::class, 'pembayaranIndex'])->name('pembayaran.index');
+    Route::post('/pembayaran', [PembayaranPenilaianController::class, 'storePembayaran'])->name('pembayaran.store');
     Route::patch('/pembayaran/{pembayaran}/konfirmasi', [PembayaranPenilaianController::class, 'konfirmasiPembayaran'])->name('pembayaran.konfirmasi');
-    Route::middleware('role:admin')->group(function () {
-        Route::post('/pembayaran', [PembayaranPenilaianController::class, 'storePembayaran'])->name('pembayaran.store');
+    Route::middleware('role:admin,admin_bengkel')->group(function () {
         Route::put('/pembayaran/{pembayaran}', [PembayaranPenilaianController::class, 'updatePembayaran'])->name('pembayaran.update');
         Route::patch('/pembayaran/{pembayaran}/status', [PembayaranPenilaianController::class, 'updateStatusPembayaran'])->name('pembayaran.status');
         Route::delete('/pembayaran/{pembayaran}', [PembayaranPenilaianController::class, 'destroyPembayaran'])->name('pembayaran.destroy');

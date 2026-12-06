@@ -1,11 +1,19 @@
 @extends('layouts.app')
 
 @section('content')
+@php
+    $isAdmin = in_array(auth()->user()->role ?? '', ['admin', 'admin_bengkel']);
+@endphp
+
 <div class="container py-4">
     <h3 class="mb-4">Pengelolaan Pembayaran Layanan Servis</h3>
 
     @if (session('success'))
         <div class="alert alert-success">{{ session('success') }}</div>
+    @endif
+
+    @if (session('error'))
+        <div class="alert alert-danger">{{ session('error') }}</div>
     @endif
 
     @if ($errors->any())
@@ -18,7 +26,6 @@
         </div>
     @endif
 
-    @if (auth()->user()->hasRole('admin'))
     <div class="card mb-4">
         <div class="card-header fw-bold">Input Pembayaran Servis</div>
         <div class="card-body">
@@ -27,35 +34,49 @@
 
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label">Booking Servis</label>
-                        <select name="service_booking_id" class="form-select" required>
+                        <label for="booking-select" class="form-label">Booking Servis</label>
+                        <select name="service_booking_id" id="booking-select" class="form-select" required>
                             <option value="">-- Pilih Booking Servis --</option>
                             @foreach ($bookingList as $booking)
-                                <option value="{{ $booking->id }}" {{ old('service_booking_id') == $booking->id ? 'selected' : '' }}>
-                                    #{{ $booking->id }} - {{ \Illuminate\Support\Str::limit($booking->issue, 40) }}
+                                @php
+                                    $ownerName = $booking->laptop?->owner?->name ?? '';
+                                    $hargaTagihan = $booking->computed_price ?? $booking->total_cost ?? 0;
+                                @endphp
+                                <option value="{{ $booking->id }}"
+                                        data-pelanggan="{{ $ownerName }}"
+                                        data-tagihan="{{ $hargaTagihan }}"
+                                        {{ old('service_booking_id') == $booking->id ? 'selected' : '' }}>
+                                    {{ $booking->code() }} - {{ $booking->service_name }} ({{ \Illuminate\Support\Str::limit($booking->issue, 30) }}) - Rp {{ number_format($hargaTagihan, 0, ',', '.') }}
                                 </option>
                             @endforeach
                         </select>
                     </div>
 
                     <div class="col-md-6">
-                        <label class="form-label">Kode Referensi</label>
-                        <input type="text" name="kode_referensi" class="form-control" value="{{ old('kode_referensi') }}" placeholder="Contoh: PAY-001" required>
+                        <label for="kode_referensi" class="form-label">Kode Referensi</label>
+                        <input type="text" id="kode_referensi" name="kode_referensi" class="form-control"
+                               value="{{ old('kode_referensi', 'PAY-' . str_pad(($pembayaranList->count() + 1), 3, '0', STR_PAD_LEFT)) }}"
+                               placeholder="Contoh: PAY-001" required>
                     </div>
 
                     <div class="col-md-6">
-                        <label class="form-label">Nama Pelanggan</label>
-                        <input type="text" name="nama_pelanggan" class="form-control" value="{{ old('nama_pelanggan') }}" placeholder="Nama pelanggan" required>
+                        <label for="nama-pelanggan-input" class="form-label">Nama Pelanggan</label>
+                        <input type="text" id="nama-pelanggan-input" name="nama_pelanggan" class="form-control"
+                               value="{{ old('nama_pelanggan') }}"
+                               placeholder="Otomatis terisi saat memilih booking" required>
                     </div>
 
                     <div class="col-md-3">
-                        <label class="form-label">Jumlah Tagihan (Rp)</label>
-                        <input type="number" step="0.01" min="0" name="jumlah_tagihan" class="form-control" value="{{ old('jumlah_tagihan') }}" placeholder="150000" required>
+                        <label for="jumlah-tagihan-input" class="form-label">Jumlah Tagihan (Rp)</label>
+                        <input type="number" step="0.01" min="0" id="jumlah-tagihan-input" name="jumlah_tagihan"
+                               class="form-control bg-light"
+                               value="{{ old('jumlah_tagihan') }}"
+                               placeholder="Otomatis sesuai paket" readonly required>
                     </div>
 
                     <div class="col-md-3">
-                        <label class="form-label">Metode Pembayaran</label>
-                        <select name="metode_pembayaran" class="form-select" required>
+                        <label for="metode_pembayaran" class="form-label">Metode Pembayaran</label>
+                        <select id="metode_pembayaran" name="metode_pembayaran" class="form-select" required>
                             <option value="Tunai" {{ old('metode_pembayaran') == 'Tunai' ? 'selected' : '' }}>Tunai</option>
                             <option value="Transfer" {{ old('metode_pembayaran') == 'Transfer' ? 'selected' : '' }}>Transfer</option>
                             <option value="E-Wallet" {{ old('metode_pembayaran') == 'E-Wallet' ? 'selected' : '' }}>E-Wallet</option>
@@ -64,13 +85,11 @@
                 </div>
 
                 <div class="mt-3">
-                    <button type="submit" class="btn btn-primary">Simpan Pembayaran</button>
+                    <button type="submit" class="btn btn-dark">Simpan Pembayaran</button>
                 </div>
             </form>
         </div>
     </div>
-
-    @endif
 
     <div class="card">
         <div class="card-header fw-bold">Daftar Pembayaran Servis</div>
@@ -91,13 +110,13 @@
                     @forelse ($pembayaranList as $item)
                         <tr>
                             <td>{{ $item->kode_referensi }}</td>
-                            <td>#{{ $item->service_booking_id }}</td>
+                            <td>{{ $item->serviceBooking?->code() ?? '#' . $item->service_booking_id }}</td>
                             <td>{{ $item->nama_pelanggan }}</td>
                             <td>Rp {{ number_format($item->jumlah_tagihan, 0, ',', '.') }}</td>
                             <td>{{ $item->metode_pembayaran }}</td>
                             <td>{{ $item->status_pembayaran }}</td>
                             <td>
-                                @if (auth()->user()->hasRole('admin'))
+                                @if ($isAdmin)
                                     <form action="{{ route('pembayaran.status', $item->id) }}" method="POST" class="d-flex gap-2 mb-2">
                                         @csrf
                                         @method('PATCH')
@@ -129,7 +148,7 @@
                                 @endif
                             </td>
                         </tr>
-                        @if (auth()->user()->hasRole('admin'))
+                        @if ($isAdmin)
                             <tr id="edit-bayar-{{ $item->id }}" class="d-none">
                                 <td colspan="7">
                                     <form action="{{ route('pembayaran.update', $item->id) }}" method="POST" class="row g-2 align-items-end">
@@ -172,4 +191,31 @@
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const bookingSelect = document.getElementById('booking-select');
+    const pelangganInput = document.getElementById('nama-pelanggan-input');
+    const tagihanInput = document.getElementById('jumlah-tagihan-input');
+
+    function syncBookingDetails() {
+        if (!bookingSelect) return;
+        const selected = bookingSelect.options[bookingSelect.selectedIndex];
+        if (!selected || !selected.value) {
+            pelangganInput.value = '';
+            tagihanInput.value = '';
+            return;
+        }
+
+        const pelanggan = selected.getAttribute('data-pelanggan') || '';
+        const tagihan = selected.getAttribute('data-tagihan') || '';
+
+        if (pelanggan) pelangganInput.value = pelanggan;
+        tagihanInput.value = tagihan;
+    }
+
+    bookingSelect?.addEventListener('change', syncBookingDetails);
+    if (bookingSelect?.value) syncBookingDetails();
+});
+</script>
 @endsection

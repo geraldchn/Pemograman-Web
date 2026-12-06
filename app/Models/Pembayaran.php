@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Pembayaran extends Model
 {
@@ -22,4 +23,9 @@ class Pembayaran extends Model
         'jumlah_tagihan' => 'decimal:2',
         'dibayar_pada' => 'datetime',
     ];
+
+    public function serviceBooking(): BelongsTo
+    {
+        return $this->belongsTo(ServiceBooking::class, 'service_booking_id');
+    }
 }
