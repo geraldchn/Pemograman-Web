@@ -18,6 +18,7 @@
         </div>
     @endif
 
+    @if (auth()->user()->hasRole('admin'))
     <div class="card mb-4">
         <div class="card-header fw-bold">Input Pembayaran Servis</div>
         <div class="card-body">
@@ -69,6 +70,8 @@
         </div>
     </div>
 
+    @endif
+
     <div class="card">
         <div class="card-header fw-bold">Daftar Pembayaran Servis</div>
         <div class="card-body table-responsive">
@@ -81,7 +84,7 @@
                         <th>Tagihan</th>
                         <th>Metode</th>
                         <th>Status</th>
-                        <th>Aksi Status</th>
+                        <th>Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -94,18 +97,71 @@
                             <td>{{ $item->metode_pembayaran }}</td>
                             <td>{{ $item->status_pembayaran }}</td>
                             <td>
-                                <form action="{{ route('pembayaran.status', $item->id) }}" method="POST" class="d-flex gap-2">
-                                    @csrf
-                                    @method('PATCH')
-                                    <select name="status_pembayaran" class="form-select form-select-sm">
-                                        <option value="Belum Bayar" {{ $item->status_pembayaran === 'Belum Bayar' ? 'selected' : '' }}>Belum Bayar</option>
-                                        <option value="Menunggu Verifikasi" {{ $item->status_pembayaran === 'Menunggu Verifikasi' ? 'selected' : '' }}>Menunggu Verifikasi</option>
-                                        <option value="Lunas" {{ $item->status_pembayaran === 'Lunas' ? 'selected' : '' }}>Lunas</option>
-                                    </select>
-                                    <button type="submit" class="btn btn-sm btn-outline-primary">Update</button>
-                                </form>
+                                @if (auth()->user()->hasRole('admin'))
+                                    <form action="{{ route('pembayaran.status', $item->id) }}" method="POST" class="d-flex gap-2 mb-2">
+                                        @csrf
+                                        @method('PATCH')
+                                        <select name="status_pembayaran" class="form-select form-select-sm">
+                                            @foreach (['Belum Bayar', 'Menunggu Verifikasi', 'Lunas'] as $status)
+                                                <option value="{{ $status }}" @selected($item->status_pembayaran === $status)>{{ $status }}</option>
+                                            @endforeach
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-outline-primary">Update</button>
+                                    </form>
+                                    <div class="d-flex gap-2">
+                                        <button type="button" class="btn btn-sm btn-warning"
+                                                onclick="document.getElementById('edit-bayar-{{ $item->id }}').classList.toggle('d-none')">Edit</button>
+                                        <form action="{{ route('pembayaran.destroy', $item->id) }}" method="POST"
+                                              onsubmit="return confirm('Yakin ingin menghapus data pembayaran ini?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                                        </form>
+                                    </div>
+                                @elseif ($item->status_pembayaran === 'Belum Bayar')
+                                    <form action="{{ route('pembayaran.konfirmasi', $item->id) }}" method="POST">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit" class="btn btn-sm btn-primary">Saya sudah bayar</button>
+                                    </form>
+                                @else
+                                    -
+                                @endif
                             </td>
                         </tr>
+                        @if (auth()->user()->hasRole('admin'))
+                            <tr id="edit-bayar-{{ $item->id }}" class="d-none">
+                                <td colspan="7">
+                                    <form action="{{ route('pembayaran.update', $item->id) }}" method="POST" class="row g-2 align-items-end">
+                                        @csrf
+                                        @method('PUT')
+                                        <div class="col-md-3">
+                                            <label class="form-label">Kode Referensi</label>
+                                            <input type="text" name="kode_referensi" value="{{ $item->kode_referensi }}" class="form-control" required>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Nama Pelanggan</label>
+                                            <input type="text" name="nama_pelanggan" value="{{ $item->nama_pelanggan }}" class="form-control" required>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label">Tagihan (Rp)</label>
+                                            <input type="number" step="0.01" min="0" name="jumlah_tagihan" value="{{ $item->jumlah_tagihan }}" class="form-control" required>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label">Metode</label>
+                                            <select name="metode_pembayaran" class="form-select">
+                                                @foreach (['Tunai', 'Transfer', 'E-Wallet'] as $metode)
+                                                    <option value="{{ $metode }}" @selected($item->metode_pembayaran === $metode)>{{ $metode }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <button type="submit" class="btn btn-primary w-100">Simpan</button>
+                                        </div>
+                                    </form>
+                                </td>
+                            </tr>
+                        @endif
                     @empty
                         <tr>
                             <td colspan="7" class="text-center">Belum ada data pembayaran.</td>

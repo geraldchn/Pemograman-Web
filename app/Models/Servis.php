@@ -17,6 +17,15 @@ class Servis extends Model
         'status',
     ];
 
+    /** Admin melihat semua; user lain hanya servis dari booking laptop miliknya. */
+    public function scopeUntuk($query, User $user)
+    {
+        return $query->when(! $user->hasRole('admin'), fn ($q) => $q->whereIn('kode_servis', ServiceBooking::query()
+            ->whereHas('laptop', fn ($l) => $l->where('user_id', $user->id))
+            ->get()
+            ->map->code()));
+    }
+
     public function penilaian(): HasOne
     {
         return $this->hasOne(Penilaian::class, 'servis_id');

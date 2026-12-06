@@ -52,6 +52,7 @@
             --bs-table-color: #dee2e6;
         }
     </style>
+    <link href="{{ asset('css/techcare-polish.css') }}" rel="stylesheet">
 
     <script defer src="{{ asset('architectui/assets/scripts/main.js') }}"></script>
     <script defer src="{{ asset('js/techcare-laptop3d.js') }}"></script>

@@ -19,7 +19,7 @@
                 <small class="text-muted">Bengkel tujuan: <strong>{{ $bengkel->nama }}</strong></small>
             @endif
         </div>
-        <a href="{{ isset($bengkel) ? route('services.show', $bengkel) : route('services.index') }}" class="btn btn-secondary">
+        <a href="{{ isset($bengkel) ? route('bengkels.show', $bengkel) : route('services.index') }}" class="btn btn-secondary">
             <i class="bi bi-arrow-left"></i> Kembali
         </a>
     </div>

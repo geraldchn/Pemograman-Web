@@ -4,7 +4,7 @@
 <div class="container-fluid px-4">
     <div class="d-flex justify-content-between align-items-center mb-4 mt-4">
         <h2 class="mb-0">Edit Layanan</h2>
-        <a href="{{ route('services.index') }}" class="btn btn-secondary">
+        <a href="{{ $service->bengkel_id ? route('bengkels.show', $service->bengkel_id) : route('services.index') }}" class="btn btn-secondary">
             <i class="bi bi-arrow-left"></i> Kembali
         </a>
     </div>

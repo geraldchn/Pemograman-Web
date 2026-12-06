@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BengkelController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LaptopController;
 use App\Http\Controllers\PembayaranPenilaianController;
 use App\Http\Controllers\ProfileController;
@@ -13,7 +14,6 @@ use App\Http\Controllers\ServiceUpdateController;
 use App\Http\Controllers\ServisController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\DashboardController;
 
 Route::middleware('auth')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
@@ -28,14 +28,16 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-    Route::get('/dashboard', [DashboardController::class, 'index']);
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    // Pembayaran: pelanggan melihat tagihan sendiri dan konfirmasi bayar; admin mengelola.
     Route::get('/pembayaran', [PembayaranPenilaianController::class, 'pembayaranIndex'])->name('pembayaran.index');
-    Route::post('/pembayaran', [PembayaranPenilaianController::class, 'storePembayaran'])->name('pembayaran.store');
-    Route::patch('/pembayaran/{pembayaran}/status', [PembayaranPenilaianController::class, 'updateStatusPembayaran'])->name('pembayaran.status');
-    Route::patch('/bengkels/{bengkel}/toggle-status', [BengkelController::class, 'toggleStatus'])->name('bengkels.toggle-status');
-    Route::resource('bengkels', BengkelController::class);
+    Route::patch('/pembayaran/{pembayaran}/konfirmasi', [PembayaranPenilaianController::class, 'konfirmasiPembayaran'])->name('pembayaran.konfirmasi');
+    Route::middleware('role:admin')->group(function () {
+        Route::post('/pembayaran', [PembayaranPenilaianController::class, 'storePembayaran'])->name('pembayaran.store');
+        Route::put('/pembayaran/{pembayaran}', [PembayaranPenilaianController::class, 'updatePembayaran'])->name('pembayaran.update');
+        Route::patch('/pembayaran/{pembayaran}/status', [PembayaranPenilaianController::class, 'updateStatusPembayaran'])->name('pembayaran.status');
+        Route::delete('/pembayaran/{pembayaran}', [PembayaranPenilaianController::class, 'destroyPembayaran'])->name('pembayaran.destroy');
+    });
 
     Route::get('/penilaian', [PembayaranPenilaianController::class, 'penilaianIndex'])->name('penilaian.index');
     Route::post('/penilaian', [PembayaranPenilaianController::class, 'storePenilaian'])->name('penilaian.store');
@@ -46,7 +48,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
-    Route::resource('bengkels', BengkelController::class);
 
     // Modul 3: Pemesanan Servis Laptop
     Route::get('/bookings', [ServiceBookingController::class, 'index'])->name('bookings.index');

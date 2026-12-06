@@ -17,9 +17,6 @@
         </div>
     </div>
 
-    @if (auth()->user()->hasRole('admin', 'admin_bengkel'))
-        <a href="{{ route('services.create.bengkel', $bengkel) }}" class="btn btn-primary mb-3">Tambah Layanan</a>
-    @endif
 
     @if (session('success'))
         <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -83,7 +80,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="text-center text-muted py-4">
+                                <td colspan="5" class="text-center text-muted py-4">
                                     Belum ada layanan untuk bengkel ini.
                                 </td>
                             </tr>
