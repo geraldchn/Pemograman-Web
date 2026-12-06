@@ -44,11 +44,18 @@ class LaptopController extends Controller
     {
         $user = $request->user();
 
+        // Admin bengkel hanya melihat booking di bengkelnya, bukan seluruh riwayat laptop.
+        $staffBengkel = $user->hasRole(User::ROLE_ADMIN_BENGKEL) && $laptop->user_id !== $user->id;
+
         // Customers must not learn that other people's laptops exist.
-        abort_unless($user->hasRole('admin') || $laptop->user_id === $user->id, 404);
+        abort_unless($user->hasRole('admin') || $laptop->user_id === $user->id || $staffBengkel, 404);
 
         $laptop->load('owner');
-        $bookings = $laptop->bookings()->with('latestUpdate')->get();
+        $bookings = $laptop->bookings()
+            ->when($staffBengkel, fn ($q) => $q->dikelolaOleh($user))
+            ->with('latestUpdate')
+            ->get();
+        abort_if($staffBengkel && $bookings->isEmpty(), 404);
 
         $booking = $request->filled('booking')
             ? $bookings->firstWhere('id', (int) $request->query('booking'))

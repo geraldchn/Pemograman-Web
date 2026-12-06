@@ -40,6 +40,19 @@ class ServiceBooking extends Model
         return $this->belongsTo(Laptop::class);
     }
 
+    /**
+     * Booking yang boleh dikelola staf: admin semuanya, admin bengkel hanya booking
+     * di bengkel miliknya, user lain tidak ada.
+     */
+    public function scopeDikelolaOleh($query, User $user)
+    {
+        return match (true) {
+            $user->hasRole(User::ROLE_ADMIN) => $query,
+            $user->hasRole(User::ROLE_ADMIN_BENGKEL) => $query->whereHas('bengkel', fn ($b) => $b->where('user_id', $user->id)),
+            default => $query->whereRaw('1 = 0'),
+        };
+    }
+
     public function bengkel(): BelongsTo
     {
         return $this->belongsTo(Bengkel::class);
@@ -88,6 +101,12 @@ class ServiceBooking extends Model
     public function currentStatus(): ServiceStatus
     {
         return $this->latestUpdate?->status ?? ServiceStatus::Booked;
+    }
+
+    /** Nama bengkel tujuan: dari relasi bengkel, atau salinan nama saat booking dibuat. */
+    public function namaBengkel(): string
+    {
+        return $this->bengkel?->nama ?: ($this->workshop_name ?: '-');
     }
 
     public function code(): string

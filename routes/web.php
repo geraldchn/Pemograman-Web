@@ -61,6 +61,10 @@ Route::middleware('auth')->group(function () {
     // Service progress per laptop
     Route::middleware('role:customer,admin')->group(function () {
         Route::get('/laptops', [LaptopController::class, 'index'])->name('laptops.index');
+    });
+
+    // Progres servis: customer (laptop sendiri), admin (semua), admin bengkel (booking di bengkelnya).
+    Route::middleware('role:customer,admin,admin_bengkel')->group(function () {
         Route::get('/service-tracking', [ServiceTrackingController::class, 'index'])->name('tracking.index');
         Route::get('/laptops/{laptop}', [LaptopController::class, 'show'])->whereNumber('laptop')->name('laptops.show');
     });
@@ -75,8 +79,8 @@ Route::middleware('auth')->group(function () {
         Route::delete('/laptops/{laptop}', [LaptopController::class, 'destroy'])->whereNumber('laptop')->name('laptops.destroy');
     });
 
-    // Admin only: add / edit last / delete last progress update.
-    Route::middleware('role:admin')->prefix('bookings/{booking}/updates')->scopeBindings()->group(function () {
+    // Admin dan admin bengkel (bengkelnya sendiri): tambah update / ubah catatan terakhir / hapus update terakhir.
+    Route::middleware('role:admin,admin_bengkel')->prefix('bookings/{booking}/updates')->scopeBindings()->group(function () {
         Route::post('/', [ServiceUpdateController::class, 'store'])->name('updates.store');
         Route::put('/{update}', [ServiceUpdateController::class, 'update'])->name('updates.update');
         Route::delete('/{update}', [ServiceUpdateController::class, 'destroy'])->name('updates.destroy');

@@ -2,7 +2,7 @@
 
 @section('content')
 @php
-    $isAdmin = in_array(auth()->user()->role ?? '', ['admin', 'admin_bengkel']);
+    $isAdmin = auth()->user()->hasRole('admin', 'admin_bengkel');
 @endphp
 
 <div class="container py-4">

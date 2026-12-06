@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Laptop;
+use App\Models\ServiceBooking;
 use Illuminate\Http\Request;
 
 /**
@@ -15,12 +16,13 @@ class ServiceTrackingController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
+        $staf = $user->hasRole('admin', 'admin_bengkel');
 
         $laptops = Laptop::query()
-            ->whereHas('bookings')
+            ->whereHas('bookings', fn ($b) => $b->when($staf, fn ($q) => $q->dikelolaOleh($user)))
             ->with(['owner', 'latestBooking.latestUpdate'])
-            ->when(! $user->hasRole('admin'), fn ($q) => $q->where('user_id', $user->id))
-            ->when($user->hasRole('admin') && $request->filled('q'), function ($q) use ($request) {
+            ->when(! $staf, fn ($q) => $q->where('user_id', $user->id))
+            ->when($staf && $request->filled('q'), function ($q) use ($request) {
                 $term = $request->string('q')->trim();
                 $q->where(fn ($w) => $w
                     ->where('brand', 'like', "%{$term}%")
@@ -34,6 +36,18 @@ class ServiceTrackingController extends Controller
             )
             ->paginate(9)
             ->withQueryString();
+
+        // Admin bengkel hanya melihat booking terakhir di bengkelnya, bukan di bengkel lain.
+        if ($user->hasRole('admin_bengkel')) {
+            $laptops->getCollection()->each(function ($laptop) use ($user) {
+                $laptop->setRelation('latestBooking', ServiceBooking::query()
+                    ->where('laptop_id', $laptop->id)
+                    ->dikelolaOleh($user)
+                    ->with('latestUpdate')
+                    ->latest('id')
+                    ->first());
+            });
+        }
 
         return view('tracking.index', compact('laptops'));
     }

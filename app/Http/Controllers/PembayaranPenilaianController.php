@@ -14,7 +14,7 @@ class PembayaranPenilaianController extends Controller
     /** Admin dan admin bengkel mengelola semua data; user lain hanya data booking miliknya. */
     private function isManager(): bool
     {
-        return in_array(auth()->user()->role ?? '', ['admin', 'admin_bengkel'], true);
+        return auth()->user()->hasRole('admin', 'admin_bengkel');
     }
 
     private function bookingsUntukUser()

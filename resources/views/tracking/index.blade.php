@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @php
-    $isAdmin = auth()->user()->hasRole('admin');
+    $isAdmin = auth()->user()->hasRole('admin', 'admin_bengkel');
 @endphp
 
 @section('title', 'Service Tracking - Techcare')
@@ -68,6 +68,7 @@
                             <span class="tc-badge {{ $status->badgeClass() }}"><i class="fa {{ $status->icon() }} me-1"></i>{{ $status->label() }}</span>
                         </div>
                         <div class="small text-muted mb-1">{{ $booking->code() }} &middot; {{ \Illuminate\Support\Str::limit($booking->issue, 60) }}</div>
+                        <div class="small mb-2"><i class="pe-7s-home me-1"></i>{{ $booking->namaBengkel() }}</div>
                         <div class="small mb-3">
                             @if ($last)
                                 <span class="text-muted">Last update {{ $last->created_at->diffForHumans() }}:</span>

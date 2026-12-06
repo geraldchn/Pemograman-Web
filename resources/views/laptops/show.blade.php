@@ -2,6 +2,7 @@
 
 @php
     $isAdmin = auth()->user()->hasRole('admin');
+    $isStaff = auth()->user()->hasRole('admin', 'admin_bengkel');
     $canManage = $isAdmin || $laptop->user_id === auth()->id();
     $fromQuery = request('from') === 'tracking' ? ['from' => 'tracking'] : [];
     $backUrl = $fromQuery ? route('tracking.index') : route('laptops.index');
@@ -63,7 +64,7 @@
                     {{ $laptop->displayName() }}
                     <div class="page-title-subheading">
                         {{ $laptop->serial_number ? 'S/N '.$laptop->serial_number : 'No serial number' }}
-                        @if ($isAdmin) &middot; Owner: {{ $laptop->owner->name }} @endif
+                        @if ($isStaff) &middot; Owner: {{ $laptop->owner->name }} @endif
                     </div>
                 </div>
             </div>
@@ -187,7 +188,7 @@
                                 <strong>{{ $b->code() }}</strong>
                                 <span class="tc-badge {{ $bs->badgeClass() }}">{{ $bs->label() }}</span>
                             </div>
-                            <div class="small text-muted">{{ $b->created_at->format('d M Y') }}</div>
+                            <div class="small text-muted">{{ $b->created_at->format('d M Y') }} &middot; {{ $b->namaBengkel() }}</div>
                             <div class="small">{{ \Illuminate\Support\Str::limit($b->issue, 50) }}</div>
                         </a>
                     @endforeach
@@ -197,11 +198,46 @@
 
         {{-- ===== Right: selected service ===== --}}
         <div class="col-lg-8">
+            {{-- ===== Data booking yang dikirim customer ===== --}}
+            @php
+                $methodLabels = ['walk-in' => 'Walk-in', 'on-site' => 'On-site', 'delivery' => 'Delivery'];
+                $pemesan = $booking->user?->name ?? $laptop->owner?->name;
+            @endphp
+            <div class="card mb-3">
+                <div class="card-header"><i class="fa fa-clipboard-list me-1"></i> Booking details</div>
+                <div class="card-body">
+                    <dl class="row mb-0 small">
+                        @if ($isStaff)
+                            <dt class="col-sm-4 text-muted fw-normal">Customer</dt>
+                            <dd class="col-sm-8 mb-2">{{ $pemesan }}</dd>
+                        @endif
+                        <dt class="col-sm-4 text-muted fw-normal">Workshop</dt>
+                        <dd class="col-sm-8 mb-2">
+                            @if ($booking->bengkel)
+                                <a href="{{ route('bengkels.show', $booking->bengkel) }}">{{ $booking->bengkel->nama }}</a>
+                            @else
+                                {{ $booking->workshop_name ?: '-' }}
+                            @endif
+                        </dd>
+                        <dt class="col-sm-4 text-muted fw-normal">Service</dt>
+                        <dd class="col-sm-8 mb-2">{{ $booking->service_name ?: '-' }}</dd>
+                        <dt class="col-sm-4 text-muted fw-normal">Method</dt>
+                        <dd class="col-sm-8 mb-2">{{ $methodLabels[$booking->service_method] ?? ucfirst((string) $booking->service_method) }}</dd>
+                        <dt class="col-sm-4 text-muted fw-normal">Service date</dt>
+                        <dd class="col-sm-8 mb-2">{{ $booking->scheduled_at?->format('d M Y') ?? '-' }}</dd>
+                        <dt class="col-sm-4 text-muted fw-normal">Total cost</dt>
+                        <dd class="col-sm-8 mb-2 fw-semibold">Rp {{ number_format((float) $booking->total_cost, 0, ',', '.') }}</dd>
+                        <dt class="col-sm-4 text-muted fw-normal">Issue reported</dt>
+                        <dd class="col-sm-8 mb-0" style="white-space:pre-line">{{ $booking->issue }}</dd>
+                    </dl>
+                </div>
+            </div>
+
             <div class="card mb-3">
                 <div class="card-body">
                     <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
                         <div>
-                            <h5 class="mb-1">{{ $booking->code() }}</h5>
+                            <h5 class="mb-1">{{ $booking->code() }} <span class="text-muted fw-normal">&middot; {{ $booking->namaBengkel() }}</span></h5>
                             <div class="text-muted small">Booked {{ $booking->created_at->format('d M Y, H:i') }}
                                 @if ($booking->scheduled_at) &middot; Drop-off {{ $booking->scheduled_at->format('d M Y, H:i') }} @endif
                             </div>
@@ -210,8 +246,6 @@
                             <i class="fa {{ $current->icon() }} me-1"></i>{{ $current->label() }}
                         </span>
                     </div>
-
-                    <div class="mb-4"><span class="text-muted small d-block">Issue reported</span>{{ $booking->issue }}</div>
 
                     @if ($cancelled)
                         <div class="alert alert-danger py-2"><i class="fa fa-ban me-1"></i> This service was cancelled.</div>
@@ -242,8 +276,8 @@
                 </div>
             </div>
 
-            {{-- ===== Admin: add update ===== --}}
-            @if ($isAdmin)
+            {{-- ===== Staf (admin / admin bengkel): add update ===== --}}
+            @if ($isStaff)
                 <div class="card mb-3">
                     <div class="card-header">Add progress update</div>
                     <div class="card-body">
@@ -304,7 +338,7 @@
                                     @if ($u->wasEdited()) &middot; edited {{ $u->updated_at->diffForHumans() }} @endif
                                 </div>
 
-                                @if ($isAdmin && $isLast)
+                                @if ($isStaff && $isLast)
                                     <div class="d-flex gap-2 mt-2">
                                         <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse"
                                                 data-bs-target="#edit-note" aria-expanded="{{ $errors->editNote->any() ? 'true' : 'false' }}">
