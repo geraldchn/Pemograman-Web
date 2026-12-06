@@ -25,9 +25,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/', fn() => view('dashboard'))->name('dashboard');
     Route::view('/style-guide', 'style-guide')->name('style-guide');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+   
     Route::get('/pembayaran', [PembayaranPenilaianController::class, 'pembayaranIndex'])->name('pembayaran.index');
     Route::post('/pembayaran', [PembayaranPenilaianController::class, 'storePembayaran'])->name('pembayaran.store');
-    Route::patch('/pembayaran/{pembayaran}/status', [PembayaranPenilaianController::class, 'updateStatusPembayaran'])->name('pembayaran.status');
+
+    Route::middleware('role:admin,admin_bengkel')->group(function () {
+        Route::patch('/pembayaran/{pembayaran}/status', [PembayaranPenilaianController::class, 'updateStatusPembayaran'])->name('pembayaran.status');
+    });
 
     Route::get('/penilaian', [PembayaranPenilaianController::class, 'penilaianIndex'])->name('penilaian.index');
     Route::post('/penilaian', [PembayaranPenilaianController::class, 'storePenilaian'])->name('penilaian.store');
