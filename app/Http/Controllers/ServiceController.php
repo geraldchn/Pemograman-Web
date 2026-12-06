@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 class ServiceController extends Controller
 {
     // Menampilkan daftar bengkel (Katalog Bengkel)
+    // Menampilkan daftar bengkel (Katalog Bengkel)
     public function index(Request $request)
     {
         $search = trim((string) $request->input('search'));
@@ -22,12 +23,26 @@ class ServiceController extends Controller
                 });
             })
             ->orderBy('nama')
-            ->get();
+            ->get()
+            ->map(function ($bengkel) {
+                $reviews = $bengkel->penilaians();
+                if ($reviews instanceof \Illuminate\Database\Eloquent\Builder) {
+                    $reviews = $reviews->get();
+                }
+
+                $bengkel->reviews = $reviews;
+                $bengkel->reviews_count = $reviews->count();
+                $bengkel->avg_rating = $reviews->isEmpty()
+                    ? 0
+                    : $reviews->avg(fn ($r) => (float) ($r->rating ?? $r->nilai ?? $r->skor ?? 0));
+
+                return $bengkel;
+            });
 
         return view('services.index', compact('bengkels'));
     }
 
-    // Menampilkan daftar layanan milik bengkel yang dipilih
+    // Menampilkan daftar layanan & review milik bengkel yang dipilih
     public function show(Bengkel $bengkel, Request $request)
     {
         $search = trim((string) $request->input('search'));
@@ -43,7 +58,16 @@ class ServiceController extends Controller
             ->orderBy('nama_layanan')
             ->get();
 
-        return view('services.show', compact('bengkel', 'services'));
+        $penilaians = $bengkel->penilaians();
+        if ($penilaians instanceof \Illuminate\Database\Eloquent\Builder) {
+            $penilaians = $penilaians->get();
+        }
+
+        $avgRating = $penilaians->isEmpty()
+            ? 0
+            : $penilaians->avg(fn ($r) => (float) ($r->rating ?? $r->nilai ?? $r->skor ?? 0));
+
+        return view('services.show', compact('bengkel', 'services', 'penilaians', 'avgRating'));
     }
 
     // Menampilkan form tambah layanan umum (fallback)
