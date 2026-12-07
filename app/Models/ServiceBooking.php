@@ -44,10 +44,11 @@ class ServiceBooking extends Model
      * Booking yang boleh dikelola staf: admin semuanya, admin bengkel hanya booking
      * di bengkel miliknya, user lain tidak ada.
      */
-    public function scopeDikelolaOleh($query, User$user)
+    public function scopeDikelolaOleh($query, User $user)
     {
         return match (true) {
-            $user->hasRole(User::ROLE_ADMIN) => $query,$user->hasRole(User::ROLE_ADMIN_BENGKEL) => $query->whereHas('bengkel', fn ($b) => $b->where('user_id',$user->id)),
+            $user->hasRole(User::ROLE_ADMIN) => $query,
+            $user->hasRole(User::ROLE_ADMIN_BENGKEL) => $query->whereHas('bengkel', fn ($b) => $b->where('user_id', $user->id)),
             default => $query->whereRaw('1 = 0'),
         };
     }
