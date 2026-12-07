@@ -192,22 +192,6 @@
                             @endif
                             @endif
 
-                            @if (Route::has('pembayaran.index'))
-                            <li>
-                                <a href="{{ route('pembayaran.index') }}" class="{{ request()->routeIs('pembayaran.*') ? 'mm-active' : '' }}">
-                                    <i class="metismenu-icon pe-7s-credit"></i> Service Payments
-                                </a>
-                            </li>
-                            @endif
-
-                            @if (Route::has('penilaian.index'))
-                            <li>
-                                <a href="{{ route('penilaian.index') }}" class="{{ request()->routeIs('penilaian.*') ? 'mm-active' : '' }}">
-                                    <i class="metismenu-icon pe-7s-star"></i> Service Reviews
-                                </a>
-                            </li>
-                            @endif
-
                             <li class="app-sidebar__heading">Devices &amp; Workshops</li>
                             @if (auth()->user()->hasRole('admin', 'customer') && Route::has('laptops.index'))
                             <li>
