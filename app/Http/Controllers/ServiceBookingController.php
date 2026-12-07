@@ -13,8 +13,12 @@ class ServiceBookingController extends Controller
 {
     public function index()
     {
-        $bookings = ServiceBooking::with('laptop')
-            ->whereHas('laptop', fn($q) => $q->where('user_id', Auth::id()))
+        $user = Auth::user();
+        $isManager = $user->hasRole('admin', 'admin_bengkel');
+
+        $bookings = ServiceBooking::with(['laptop.owner', 'pembayaran', 'penilaian'])
+            ->when(! $isManager, fn ($q) => $q->whereHas('laptop', fn ($l) => $l->where('user_id', $user->id)))
+            ->when($user->hasRole('admin_bengkel'), fn ($q) => $q->dikelolaOleh($user))
             ->latest()
             ->get();
 
@@ -78,8 +82,11 @@ class ServiceBookingController extends Controller
 
     public function show(ServiceBooking $booking)
     {
-        abort_if($booking->laptop->user_id !== Auth::id(), 403);
-        $booking->load('laptop');
+        $user = Auth::user();
+        $isManager = $user->hasRole('admin', 'admin_bengkel');
+
+        abort_if(! $isManager && $booking->laptop->user_id !== $user->id, 403);
+        $booking->load(['laptop.owner', 'pembayaran', 'penilaian']);
 
         return view('bookings.show', compact('booking'));
     }

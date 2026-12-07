@@ -22,7 +22,8 @@ class PembayaranPenilaianController extends Controller
         $user = auth()->user();
 
         return ServiceBooking::query()
-            ->when(! $this->isManager(), fn ($q) => $q->whereHas('laptop', fn ($l) => $l->where('user_id', $user->id)));
+            ->when(! $this->isManager(), fn ($q) => $q->whereHas('laptop', fn ($l) => $l->where('user_id', $user->id)))
+            ->when($user->hasRole('admin_bengkel'), fn ($q) => $q->dikelolaOleh($user));
     }
 
     private function pastikanBookingMilik(int|string $bookingId): void
@@ -58,30 +59,38 @@ class PembayaranPenilaianController extends Controller
     {
         $validated = $request->validate([
             'service_booking_id' => ['required', 'integer', Rule::exists('service_bookings', 'id')->whereNot('status', 'cancelled')],
-            'kode_referensi' => 'required|string|max:50|unique:pembayaran,kode_referensi',
-            'nama_pelanggan' => 'required|string|max:120',
-            'jumlah_tagihan' => 'required|numeric|min:0',
+            'kode_referensi' => 'nullable|string|max:50|unique:pembayaran,kode_referensi',
+            'nama_pelanggan' => 'nullable|string|max:120',
+            'jumlah_tagihan' => 'nullable|numeric|min:0',
             'metode_pembayaran' => 'required|string|max:50',
         ]);
 
         $this->pastikanBookingMilik($validated['service_booking_id']);
 
-        $booking = ServiceBooking::findOrFail($validated['service_booking_id']);
+        $booking = ServiceBooking::with(['laptop.owner', 'pembayaran'])->findOrFail($validated['service_booking_id']);
+
+        if (! in_array(strtolower($booking->status), ['completed', 'selesai'])) {
+            return back()->with('error', 'Pembayaran hanya dapat dibuat setelah status servis Selesai.');
+        }
+
+        if ($booking->pembayaran) {
+            return back()->with('error', 'Tagihan pembayaran untuk servis ini sudah dibuat.');
+        }
+
         $tagihanFinal = (float) $booking->total_cost > 0
             ? (float) $booking->total_cost
-            : (float) $validated['jumlah_tagihan'];
+            : (float) ($validated['jumlah_tagihan'] ?? 0);
 
         Pembayaran::create([
-            'service_booking_id' => $validated['service_booking_id'],
-            'kode_referensi' => $validated['kode_referensi'],
-            'nama_pelanggan' => $validated['nama_pelanggan'],
+            'service_booking_id' => $booking->id,
+            'kode_referensi' => $validated['kode_referensi'] ?? ('PAY-' . str_pad((string) $booking->id, 5, '0', STR_PAD_LEFT) . '-' . rand(100, 999)),
+            'nama_pelanggan' => $validated['nama_pelanggan'] ?? ($booking->laptop?->owner?->name ?? auth()->user()->name),
             'jumlah_tagihan' => $tagihanFinal,
             'metode_pembayaran' => $validated['metode_pembayaran'],
-            'status_pembayaran' => 'Belum Bayar',
+            'status_pembayaran' => 'Menunggu Verifikasi',
         ]);
 
-        return redirect()->route('pembayaran.index')
-            ->with('success', 'Data pembayaran layanan servis berhasil disimpan.');
+        return back()->with('success', 'Pembayaran berhasil dikirim! Silakan langsung berikan review untuk bengkel.');
     }
 
     public function updatePembayaran(Request $request, Pembayaran $pembayaran)
@@ -97,7 +106,7 @@ class PembayaranPenilaianController extends Controller
 
         $pembayaran->update($validated);
 
-        return redirect()->route('pembayaran.index')->with('success', 'Data pembayaran berhasil diperbarui.');
+        return back()->with('success', 'Data pembayaran berhasil diperbarui.');
     }
 
     public function destroyPembayaran(Pembayaran $pembayaran)
@@ -106,7 +115,7 @@ class PembayaranPenilaianController extends Controller
 
         $pembayaran->delete();
 
-        return redirect()->route('pembayaran.index')->with('success', 'Data pembayaran berhasil dihapus.');
+        return back()->with('success', 'Data pembayaran berhasil dihapus.');
     }
 
     /** Pelanggan menandai tagihannya sudah dibayar; admin yang memverifikasi jadi Lunas. */
@@ -115,12 +124,12 @@ class PembayaranPenilaianController extends Controller
         $this->pastikanBookingMilik($pembayaran->service_booking_id);
 
         if ($pembayaran->status_pembayaran !== 'Belum Bayar') {
-            return back()->withErrors(['status' => 'Tagihan ini sudah dikonfirmasi.']);
+            return back()->with('error', 'Tagihan ini sudah dikonfirmasi.');
         }
 
         $pembayaran->update(['status_pembayaran' => 'Menunggu Verifikasi']);
 
-        return redirect()->route('pembayaran.index')->with('success', 'Konfirmasi terkirim, menunggu verifikasi admin.');
+        return back()->with('success', 'Konfirmasi terkirim, menunggu verifikasi admin.');
     }
 
     public function updateStatusPembayaran(Request $request, Pembayaran $pembayaran)
@@ -140,8 +149,7 @@ class PembayaranPenilaianController extends Controller
                 : null,
         ]);
 
-        return redirect()->route('pembayaran.index')
-            ->with('success', 'Status pembayaran berhasil diperbarui.');
+        return back()->with('success', 'Status pembayaran berhasil diperbarui.');
     }
 
     public function penilaianIndex()
@@ -179,10 +187,14 @@ class PembayaranPenilaianController extends Controller
 
         $this->pastikanBookingMilik($validated['service_booking_id']);
 
-        $booking = ServiceBooking::with('laptop.owner')->findOrFail($validated['service_booking_id']);
+        $booking = ServiceBooking::with(['laptop.owner', 'pembayaran'])->findOrFail($validated['service_booking_id']);
 
         if (! in_array(strtolower($booking->status), ['completed', 'selesai'])) {
             return back()->with('error', 'Penilaian hanya dapat diberikan untuk layanan servis yang sudah selesai.');
+        }
+
+        if (! $booking->pembayaran) {
+            return back()->with('error', 'Silakan selesaikan pembayaran terlebih dahulu sebelum memberikan penilaian.');
         }
 
         if (Penilaian::where('service_booking_id', $booking->id)->exists()) {
@@ -207,8 +219,7 @@ class PembayaranPenilaianController extends Controller
             'ulasan' => $validated['ulasan'] ?? null,
         ]);
 
-        return redirect()->route('penilaian.index')
-            ->with('success', 'Penilaian layanan servis berhasil dikirim.');
+        return back()->with('success', 'Terima kasih! Penilaian layanan servis berhasil dikirim.');
     }
 
     public function updatePenilaian(Request $request, Penilaian $penilaian)
@@ -225,8 +236,7 @@ class PembayaranPenilaianController extends Controller
             'ulasan' => $validated['ulasan'] ?? null,
         ]);
 
-        return redirect()->route('penilaian.index')
-            ->with('success', 'Ulasan penilaian berhasil diperbarui.');
+        return back()->with('success', 'Ulasan penilaian berhasil diperbarui.');
     }
 
     public function destroyPenilaian(Penilaian $penilaian)
@@ -235,8 +245,7 @@ class PembayaranPenilaianController extends Controller
 
         $penilaian->delete();
 
-        return redirect()->route('penilaian.index')
-            ->with('success', 'Ulasan penilaian berhasil dihapus.');
+        return back()->with('success', 'Ulasan penilaian berhasil dihapus.');
     }
 
     /** Ulasan lama (hanya terhubung ke tabel servis) dicek lewat kode booking pemiliknya. */
