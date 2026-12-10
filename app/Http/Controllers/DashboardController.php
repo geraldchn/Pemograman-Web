@@ -116,7 +116,7 @@ class DashboardController extends Controller
             ? (clone $bookingQuery)
             ->with($relations)
             ->whereNotIn('status', ['completed', 'selesai', 'cancelled', 'dibatalkan'])
-            ->orderBy('booking_date', 'asc')
+            ->orderBy('scheduled_at', 'asc')
             ->take(8)
             ->get()
             : collect();

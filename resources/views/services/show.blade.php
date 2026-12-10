@@ -7,23 +7,32 @@
             <a href="{{ route('services.index') }}" class="btn btn-sm btn-outline-secondary mb-2">
                 &larr; Kembali ke Katalog Bengkel
             </a>
-            <h2 class="mb-1">Layanan — {{ $bengkel->nama }}</h2>
+            <div class="d-flex align-items-center gap-2">
+                <h2 class="mb-1">Layanan — {{ $bengkel->nama }}</h2>
+                @if($bengkel->is_open)
+                <span class="badge bg-success">BUKA</span>
+                @else
+                <span class="badge bg-secondary">TUTUP</span>
+                @endif
+            </div>
             <p class="text-muted mb-0">
                 {{ $bengkel->alamat ?? 'Alamat belum diisi' }}
                 @if ($bengkel->jam_buka)
-                    &bull; Jam Buka: {{ $bengkel->jam_buka }}
+                &bull; Jam Buka: {{ $bengkel->jam_buka }}
                 @endif
+                &bull; Kuota Harian: {{ $bengkel->kuota_harian }}
             </p>
         </div>
     </div>
 
-
-    @if (session('success'))
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
+    @foreach (['success' => 'success', 'error' => 'danger', 'info' => 'info'] as $key =>$type)
+    @if (session($key))
+    <div class="alert alert-{{ $type }} alert-dismissible fade show" role="alert">
+        {{ session($key) }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
     @endif
+    @endforeach
 
     <form method="GET" action="{{ route('services.show', $bengkel) }}" class="row g-2 mb-4">
         <div class="col-md-5">
@@ -32,14 +41,14 @@
         <div class="col-md-3">
             <select name="kategori" class="form-select">
                 <option value="">Semua Kategori</option>
-                <option value="software" @selected(strtolower((string) request('kategori')) === 'software')>Software</option>
-                <option value="hardware" @selected(strtolower((string) request('kategori')) === 'hardware')>Hardware</option>
+                <option value="software" @selected(strtolower((string) request('kategori'))==='software' )>Software</option>
+                <option value="hardware" @selected(strtolower((string) request('kategori'))==='hardware' )>Hardware</option>
             </select>
         </div>
         <div class="col-auto">
             <button type="submit" class="btn btn-outline-primary">Filter</button>
             @if (request('search') || request('kategori'))
-                <a href="{{ route('services.show', $bengkel) }}" class="btn btn-outline-secondary">Reset</a>
+            <a href="{{ route('services.show', $bengkel) }}" class="btn btn-outline-secondary">Reset</a>
             @endif
         </div>
     </form>
@@ -55,35 +64,48 @@
                             <th>Kategori</th>
                             <th>Estimasi Waktu</th>
                             <th>Harga</th>
+                            <th width="16%" class="text-center">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @forelse ($services as $index => $service)
-                            @php
-                                $kategori = strtolower(trim($service->kategori ?? ''));
-                                [$badgeClass, $badgeStyle] = match ($kategori) {
-                                    'software' => ['text-white', 'background-color: #0d6efd !important; color: #ffffff !important;'],
-                                    'hardware' => ['text-dark',  'background-color: #ffc107 !important; color: #000000 !important;'],
-                                    default    => ['text-white', 'background-color: #6c757d !important; color: #ffffff !important;'],
-                                };
-                            @endphp
-                            <tr>
-                                <td>{{ $index + 1 }}</td>
-                                <td>{{ $service->nama_layanan }}</td>
-                                <td>
-                                    <span class="badge {{ $badgeClass }}" style="{{ $badgeStyle }}">
-                                        {{ $service->kategori }}
-                                    </span>
-                                </td>
-                                <td>{{ $service->estimasi_waktu }} Jam</td>
-                                <td>Rp {{ number_format($service->harga, 0, ',', '.') }}</td>
-                            </tr>
+                        @forelse ($services as $index =>$service)
+                        @php
+                        $kategori = strtolower(trim($service->kategori ?? ''));
+                        [$badgeClass, $badgeStyle] = match ($kategori) {
+                        'software' => ['text-white', 'background-color: #0d6efd !important; color: #ffffff !important;'],
+                        'hardware' => ['text-dark', 'background-color: #ffc107 !important; color: #000000 !important;'],
+                        default => ['text-white', 'background-color: #6c757d !important; color: #ffffff !important;'],
+                        };
+                        @endphp
+                        <tr>
+                            <td>{{ $index + 1 }}</td>
+                            <td>{{ $service->nama_layanan }}</td>
+                            <td>
+                                <span class="badge {{ $badgeClass }}" style="{{ $badgeStyle }}">
+                                    {{ $service->kategori }}
+                                </span>
+                            </td>
+                            <td>{{ $service->estimasi_waktu }} Jam</td>
+                            <td>Rp {{ number_format($service->harga, 0, ',', '.') }}</td>
+                            <td class="text-center">
+                                @if($bengkel->is_open)
+                                <a href="{{ route('bookings.create', ['bengkel_id' => $bengkel->id, 'service_id' =>$service->id]) }}"
+                                    class="btn btn-primary btn-sm">
+                                    <i class="fa fa-calendar-plus-o"></i> Booking
+                                </a>
+                                @else
+                                <button type="button" class="btn btn-secondary btn-sm" disabled>
+                                    Bengkel Tutup
+                                </button>
+                                @endif
+                            </td>
+                        </tr>
                         @empty
-                            <tr>
-                                <td colspan="5" class="text-center text-muted py-4">
-                                    Belum ada layanan untuk bengkel ini.
-                                </td>
-                            </tr>
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">
+                                Belum ada layanan untuk bengkel ini.
+                            </td>
+                        </tr>
                         @endforelse
                     </tbody>
                 </table>
