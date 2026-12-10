@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Collection;
 
 #[Fillable([
     'user_id',
@@ -86,5 +87,29 @@ class Bengkel extends Model
     public function sisaKuotaHariIni(): int
     {
         return max(0, $this->kuota_harian - $this->kuotaTerpakaiHariIni());
+    }
+
+    public function penilaians()
+    {
+        $bookingIds = ServiceBooking::query()
+            ->where('bengkel_id', $this->id)
+            ->pluck('id');
+
+        $servisCodes = ServiceBooking::query()
+            ->where('bengkel_id', $this->id)
+            ->get()
+            ->map->code();
+
+        $servisIds = Servis::query()
+            ->whereIn('kode_servis', $servisCodes)
+            ->pluck('id');
+
+        return Penilaian::query()
+            ->with(['serviceBooking.user', 'servis'])
+            ->where(function ($query) use ($bookingIds, $servisIds) {
+                $query->whereIn('service_booking_id', $bookingIds)
+                    ->orWhereIn('servis_id', $servisIds);
+            })
+            ->latest();
     }
 }

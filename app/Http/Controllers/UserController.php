@@ -12,7 +12,7 @@ use Illuminate\Validation\Rules\Password;
 /** User management. Admin only (enforced in routes/web.php). */
 class UserController extends Controller
 {
-    private const ROLES = [User::ROLE_CUSTOMER, User::ROLE_ADMIN, User::ROLE_TEKNISI, User::ROLE_ADMIN_BENGKEL];
+    private const ROLES = [User::ROLE_CUSTOMER, User::ROLE_ADMIN, User::ROLE_TEKNISI];
 
     public function index(Request $request)
     {

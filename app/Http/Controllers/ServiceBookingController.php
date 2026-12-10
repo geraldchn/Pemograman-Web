@@ -13,20 +13,41 @@ class ServiceBookingController extends Controller
 {
     public function index()
     {
-        $bookings = ServiceBooking::with('laptop')
-            ->whereHas('laptop', fn($q) => $q->where('user_id', Auth::id()))
+        $user = Auth::user();
+        $isManager = $user->hasRole('admin', 'admin_bengkel', 'teknisi');
+
+        $bookings = ServiceBooking::with(['laptop.owner', 'pembayaran', 'penilaian'])
+            ->when(! $isManager, fn($q) => $q->whereHas('laptop', fn($l) => $l->where('user_id', $user->id)))
             ->latest()
             ->get();
 
         return view('bookings.index', compact('bookings'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        return view('bookings.create', [
-            'laptops'  => Laptop::where('user_id', Auth::id())->get(),
-            'bengkels' => Bengkel::with('services')->orderBy('nama')->get(),
-        ]);
+        // Wajib berasal dari pemilihan bengkel di Service Catalog
+        if (! $request->filled('bengkel_id')) {
+            return redirect()
+                ->route('services.index')
+                ->with('info', 'Silakan pilih bengkel dan layanan terlebih dahulu dari Service Catalog.');
+        }
+
+        $selectedBengkel = Bengkel::with('services')->findOrFail($request->query('bengkel_id'));
+
+        if (! $selectedBengkel->is_open) {
+            return redirect()
+                ->route('services.show', $selectedBengkel->id)
+                ->with('error', 'Bengkel ini sedang tutup dan tidak menerima booking saat ini.');
+        }
+
+        $selectedService = $request->filled('service_id')
+            ? $selectedBengkel->services->firstWhere('id', (int)$request->query('service_id'))
+            : null;
+
+        $laptops = Laptop::where('user_id', Auth::id())->get();
+
+        return view('bookings.create', compact('laptops', 'selectedBengkel', 'selectedService'));
     }
 
     public function store(Request $request)
@@ -73,13 +94,16 @@ class ServiceBookingController extends Controller
             'status'         => 'received',
         ]);
 
-        return redirect()->route('bookings.index')->with('success', 'Booking servis berhasil dibuat!');
+        return redirect()->route('bookings.index')->with('success', 'Booking servis berhasil dibuat dan masuk ke daftar Service!');
     }
 
     public function show(ServiceBooking $booking)
     {
-        abort_if($booking->laptop->user_id !== Auth::id(), 403);
-        $booking->load('laptop');
+        $user = Auth::user();
+        $isManager = $user->hasRole('admin', 'admin_bengkel', 'teknisi');
+
+        abort_if(! $isManager && $booking->laptop->user_id !== $user->id, 403);
+        $booking->load(['laptop.owner', 'pembayaran', 'penilaian']);
 
         return view('bookings.show', compact('booking'));
     }

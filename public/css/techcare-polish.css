@@ -1,0 +1,133 @@
+/* ==========================================================================
+   Techcare Polish - dimuat paling akhir. Memoles tampilan terang dan gelap.
+   ========================================================================== */
+
+:root { --tc-surface-2: #f9fafb; }
+
+[data-bs-theme="dark"] {
+    --tc-bg: #0f1216;
+    --tc-surface: #171b21;
+    --tc-surface-2: #1e232b;
+    --tc-border: #2a313b;
+    --bs-body-bg: #0f1216;
+    --bs-card-bg: #171b21;
+}
+
+/* ---------- Latar, header, sidebar: satu keluarga warna ---------- */
+.app-theme-white.app-container,
+[data-bs-theme="dark"] .app-main__outer { background: var(--tc-bg) !important; }
+
+.app-header,
+.app-header.bg-dark,
+.app-header .app-header__logo,
+.app-sidebar,
+.app-sidebar.bg-dark,
+.app-footer .app-footer__inner { background: var(--tc-surface) !important; }
+[data-bs-theme="dark"] .app-footer { background: var(--tc-surface) !important; }
+
+.app-header { border-bottom: 1px solid var(--tc-border); box-shadow: none !important; }
+.app-sidebar { border-right: 1px solid var(--tc-border); box-shadow: none !important; min-height: 100vh; }
+.app-footer .app-footer__inner { border-top: 1px solid var(--tc-border); }
+
+/* ---------- Sidebar ---------- */
+.app-sidebar__heading { font-size: .7rem !important; letter-spacing: .08em; opacity: .75; }
+.vertical-nav-menu li a { border-radius: var(--tc-radius) !important; margin-bottom: 2px; transition: background-color .15s; }
+.vertical-nav-menu li a.mm-active,
+.app-sidebar.sidebar-text-light .vertical-nav-menu li a.mm-active {
+    background: rgba(var(--tc-accent-rgb), .14) !important;
+    color: var(--tc-accent) !important;
+    box-shadow: inset 3px 0 0 var(--tc-accent);
+}
+.vertical-nav-menu li a.mm-active .metismenu-icon { color: var(--tc-accent); opacity: 1; }
+
+/* ---------- Judul halaman ---------- */
+.page-title-icon,
+[data-bs-theme="dark"] .page-title-icon {
+    background: rgba(var(--tc-accent-rgb), .12) !important;
+    border-radius: var(--tc-radius) !important;
+    box-shadow: none !important;
+}
+.app-page-title .page-title-heading { font-weight: 600; }
+.app-main__inner h2, .app-main__inner h3 { font-weight: 700; letter-spacing: -.01em; }
+
+/* ---------- Kartu ---------- */
+.app-main__inner .card,
+[data-bs-theme="dark"] .app-main__inner .card {
+    background-color: var(--tc-surface);
+    border: 1px solid var(--tc-border) !important;
+    border-radius: var(--tc-radius-lg);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .06) !important;
+    overflow: hidden;
+}
+.app-main__inner .card-header,
+[data-bs-theme="dark"] .app-main__inner .card-header {
+    background: transparent !important;
+    border-bottom: 1px solid var(--tc-border);
+    text-transform: none;
+    font-size: .95rem;
+    font-weight: 700;
+}
+.card-title { color: var(--tc-text) !important; }
+
+/* Kartu angka di dashboard: permukaan tenang dengan garis warna */
+.app-main__inner .card.widget-content {
+    background-color: var(--tc-surface) !important;
+    border-left: 4px solid var(--tc-accent) !important;
+    padding: 1.1rem 1.25rem;
+}
+.card.widget-content .text-white,
+.card.widget-content .widget-heading,
+.card.widget-content .widget-numbers { color: var(--tc-text) !important; }
+.card.widget-content .widget-heading { color: var(--tc-text-muted) !important; opacity: 1; }
+.card.widget-content.bg-grow-early { border-left-color: var(--tc-success) !important; }
+.card.widget-content.bg-premium-dark { border-left-color: var(--tc-warning) !important; }
+
+/* ---------- Tabel ---------- */
+.app-main__inner .table { --bs-table-bg: transparent; --bs-table-striped-bg: transparent; margin-bottom: 0; border-color: var(--tc-border); }
+.app-main__inner .table > thead > tr > th {
+    background: var(--tc-surface-2);
+    color: var(--tc-text-muted);
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--tc-border);
+}
+.app-main__inner .table > thead.table-dark > tr > th { --bs-table-bg: var(--tc-surface-2); background: var(--tc-surface-2); color: var(--tc-text-muted); }
+.app-main__inner .table > tbody > tr > * { border-color: var(--tc-border); vertical-align: middle; }
+.app-main__inner .table > tbody > tr:hover > * { background: rgba(var(--tc-accent-rgb), .05); }
+.app-main__inner .table-bordered > :not(caption) > * > * { border-width: 0 0 1px; }
+
+/* ---------- Form ---------- */
+.app-main__inner .form-control,
+.app-main__inner .form-select { border-radius: var(--tc-radius); padding-top: .55rem; padding-bottom: .55rem; border-color: var(--tc-border); }
+[data-bs-theme="dark"] .app-main__inner .form-control,
+[data-bs-theme="dark"] .app-main__inner .form-select { background-color: var(--tc-surface-2); color: var(--tc-text); }
+.app-main__inner .form-label { font-weight: 600; font-size: .85rem; }
+[data-bs-theme="dark"] input[type="date"],
+[data-bs-theme="dark"] input[type="time"] { color-scheme: dark; }
+
+/* ---------- Tombol utama memakai warna aksen ---------- */
+.app-main__inner .btn { border-radius: var(--tc-radius); font-weight: 600; }
+.app-main__inner .btn-primary,
+.app-main__inner .tc-btn-primary {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--tc-fill-accent);
+    --bs-btn-border-color: var(--tc-fill-accent);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #1d4ed8;
+    --bs-btn-hover-border-color: #1d4ed8;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #1e40af;
+    --bs-btn-active-border-color: #1e40af;
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: var(--tc-fill-accent);
+    --bs-btn-disabled-border-color: var(--tc-fill-accent);
+}
+.app-main__inner .tc-btn-primary, .app-main__inner .tc-btn-accent { background: var(--tc-fill-accent); color: #fff; }
+.app-main__inner .tc-btn { border-radius: var(--tc-radius); }
+.app-main__inner .tc-btn-outline { border-color: var(--tc-border); }
+
+/* ---------- Badge ---------- */
+.app-main__inner .badge { border-radius: 999px; padding: .4em .75em; }
+.app-main__inner .badge.bg-info.text-dark { color: #fff !important; }

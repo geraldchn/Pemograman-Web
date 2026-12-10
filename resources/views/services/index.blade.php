@@ -30,6 +30,12 @@
 
     <div class="row g-3 align-items-start">
         @forelse ($bengkels as $bengkel)
+            @php
+                $reviews = $bengkel->reviews ?? collect();
+                $reviewsCount = $bengkel->reviews_count ?? $reviews->count();
+                $avgRating = $bengkel->avg_rating ?? $reviews->avg(fn ($r) => $r->rating ?? $r->nilai ?? $r->skor ?? 0);
+                $latestReview = $reviews->first();
+            @endphp
             <div class="col-md-6 col-lg-4">
                 <div class="card h-auto shadow-sm border rounded-3" style="min-height: unset;">
                     <div class="card-body p-3">
@@ -42,10 +48,40 @@
 
                         <p class="text-muted small mb-2">{{ $bengkel->alamat ?? 'Alamat belum diisi' }}</p>
 
-                        <div class="small mb-3">
+                        <div class="small mb-2">
                             <div><strong>Jam Buka:</strong> {{ $bengkel->jam_buka ?? '-' }}</div>
                             <div><strong>Kuota Harian:</strong> {{ $bengkel->kuota_harian }}</div>
                             <div><strong>Jumlah Layanan:</strong> {{ $bengkel->services_count }} layanan</div>
+                        </div>
+
+                        {{-- Ringkasan Review Bengkel --}}
+                        <div class="border-top pt-2 mb-3">
+                            @if ($reviewsCount > 0)
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <span class="badge bg-warning text-dark">
+                                        ★ {{ number_format((float) $avgRating, 1) }}
+                                    </span>
+                                    <span class="text-muted small">{{ $reviewsCount }} ulasan</span>
+                                </div>
+
+                                @if ($latestReview)
+                                    @php
+                                        $reviewerName = $latestReview->serviceBooking?->user?->name
+                                            ?? $latestReview->servis?->nama_pelanggan
+                                            ?? 'Pelanggan';
+                                        $reviewText = $latestReview->ulasan
+                                            ?? $latestReview->komentar
+                                            ?? $latestReview->catatan
+                                            ?? $latestReview->deskripsi
+                                            ?? '-';
+                                    @endphp
+                                    <p class="text-muted small mb-0">
+                                        "{{ $reviewText }}" — <strong>{{ $reviewerName }}</strong>
+                                    </p>
+                                @endif
+                            @else
+                                <span class="text-muted small">Belum ada ulasan</span>
+                            @endif
                         </div>
 
                         <a href="{{ route('services.show', $bengkel) }}" class="btn btn-sm btn-primary w-100">

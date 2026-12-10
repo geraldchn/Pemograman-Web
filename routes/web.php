@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BengkelController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LaptopController;
 use App\Http\Controllers\PembayaranPenilaianController;
 use App\Http\Controllers\ProfileController;
@@ -14,6 +15,11 @@ use App\Http\Controllers\ServisController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
+Route::middleware('auth')->group(function () {
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index']);
+});
+
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
@@ -22,15 +28,15 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
-    Route::get('/', fn() => view('dashboard'))->name('dashboard');
-    Route::view('/style-guide', 'style-guide')->name('style-guide');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-   
+    // Pembayaran: semua user (data sendiri), konfirmasi bayar oleh pelanggan, kelola oleh admin/admin bengkel.
     Route::get('/pembayaran', [PembayaranPenilaianController::class, 'pembayaranIndex'])->name('pembayaran.index');
     Route::post('/pembayaran', [PembayaranPenilaianController::class, 'storePembayaran'])->name('pembayaran.store');
-
+    Route::patch('/pembayaran/{pembayaran}/konfirmasi', [PembayaranPenilaianController::class, 'konfirmasiPembayaran'])->name('pembayaran.konfirmasi');
     Route::middleware('role:admin,admin_bengkel')->group(function () {
+        Route::put('/pembayaran/{pembayaran}', [PembayaranPenilaianController::class, 'updatePembayaran'])->name('pembayaran.update');
         Route::patch('/pembayaran/{pembayaran}/status', [PembayaranPenilaianController::class, 'updateStatusPembayaran'])->name('pembayaran.status');
+        Route::delete('/pembayaran/{pembayaran}', [PembayaranPenilaianController::class, 'destroyPembayaran'])->name('pembayaran.destroy');
     });
 
     Route::get('/penilaian', [PembayaranPenilaianController::class, 'penilaianIndex'])->name('penilaian.index');
@@ -55,6 +61,10 @@ Route::middleware('auth')->group(function () {
     // Service progress per laptop
     Route::middleware('role:customer,admin')->group(function () {
         Route::get('/laptops', [LaptopController::class, 'index'])->name('laptops.index');
+    });
+
+    // Progres servis: customer (laptop sendiri), admin (semua), admin bengkel (booking di bengkelnya).
+    Route::middleware('role:customer,admin,admin_bengkel')->group(function () {
         Route::get('/service-tracking', [ServiceTrackingController::class, 'index'])->name('tracking.index');
         Route::get('/laptops/{laptop}', [LaptopController::class, 'show'])->whereNumber('laptop')->name('laptops.show');
     });
@@ -69,8 +79,8 @@ Route::middleware('auth')->group(function () {
         Route::delete('/laptops/{laptop}', [LaptopController::class, 'destroy'])->whereNumber('laptop')->name('laptops.destroy');
     });
 
-    // Admin only: add / edit last / delete last progress update.
-    Route::middleware('role:admin')->prefix('bookings/{booking}/updates')->scopeBindings()->group(function () {
+    // Admin dan admin bengkel (bengkelnya sendiri): tambah update / ubah catatan terakhir / hapus update terakhir.
+    Route::middleware('role:admin,admin_bengkel')->prefix('bookings/{booking}/updates')->scopeBindings()->group(function () {
         Route::post('/', [ServiceUpdateController::class, 'store'])->name('updates.store');
         Route::put('/{update}', [ServiceUpdateController::class, 'update'])->name('updates.update');
         Route::delete('/{update}', [ServiceUpdateController::class, 'destroy'])->name('updates.destroy');

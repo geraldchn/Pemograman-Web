@@ -1,154 +1,180 @@
 @extends('layouts.app')
 
-@section('title', 'Buat Booking Servis - Techcare')
+@section('title', 'Buat Booking Servis - TechCare')
 
 @section('content')
-<div class="app-page-title">
-    <div class="page-title-wrapper">
-        <div class="page-title-heading">
-            <div class="page-title-icon"><i class="pe-7s-plus icon-gradient bg-mean-fruit"></i></div>
-            <div>
-                Buat Booking Servis
-                <div class="page-title-subheading">Pilih laptop terdaftar, bengkel, dan layanan servis.</div>
+<div class="container-fluid py-2">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-8">
+
+            {{-- Header & Navigasi Kembali ke Halaman Bengkel --}}
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h4 class="font-weight-bold mb-1">Form Booking Servis</h4>
+                    <p class="text-muted small mb-0">Lengkapi detail perangkat dan jadwal servis untuk bengkel pilihan Anda.</p>
+                </div>
+                <a href="{{ route('services.show', $selectedBengkel->id) }}" class="btn btn-outline-secondary btn-sm">
+                    &larr; Kembali ke Bengkel
+                </a>
             </div>
+
+            @if(session('error'))
+            <div class="alert alert-danger">{{ session('error') }}</div>
+            @endif
+
+            @if($errors->any())
+            <div class="alert alert-danger">
+                <ul class="mb-0 pl-3">
+                    @foreach($errors->all() as $err)
+                    <li>{{ $err }}</li>
+                    @endforeach
+                </ul>
+            </div>
+            @endif
+
+            {{-- Peringatan jika Customer belum punya laptop terdaftar (Step 1 Flow) --}}
+            @if($laptops->isEmpty())
+            <div class="card mb-3 border-warning">
+                <div class="card-body text-center py-4">
+                    <i class="pe-7s-monitor text-warning" style="font-size: 2.5rem;"></i>
+                    <h5 class="font-weight-bold mt-2">Belum Ada Laptop Terdaftar</h5>
+                    <p class="text-muted small mb-3">
+                        Sesuai alur layanan TechCare, Anda wajib mendaftarkan laptop terlebih dahulu di menu <strong>Laptops</strong> sebelum membuat booking.
+                    </p>
+                    @if(Route::has('laptops.create'))
+                    <a href="{{ route('laptops.create') }}" class="btn btn-primary">
+                        + Daftarkan Laptop Sekarang
+                    </a>
+                    @elseif(Route::has('laptops.index'))
+                    <a href="{{ route('laptops.index') }}" class="btn btn-primary">
+                        Buka Menu Laptops
+                    </a>
+                    @endif
+                </div>
+            </div>
+            @else
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+
+                    {{-- Info Bengkel Terpilih (Terkunci dari Service Catalog) --}}
+                    <div class="p-3 rounded mb-4" style="background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.25);">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <span class="badge badge-primary mb-1">Bengkel Pilihan</span>
+                                <h5 class="font-weight-bold mb-1">{{ $selectedBengkel->nama }}</h5>
+                                <div class="small text-muted">
+                                    {{ $selectedBengkel->alamat ?? 'Batam' }} &bull; Kuota Harian: <strong>{{ $selectedBengkel->kuota_harian }}</strong> unit/hari
+                                </div>
+                            </div>
+                            <a href="{{ route('services.index') }}" class="small">Ganti Bengkel</a>
+                        </div>
+                    </div>
+
+                    <form method="POST" action="{{ route('bookings.store') }}">
+                        @csrf
+                        <input type="hidden" name="bengkel_id" value="{{ $selectedBengkel->id }}">
+
+                        {{-- 1. Pilih Laptop --}}
+                        <div class="form-group mb-3">
+                            <label for="laptop_id" class="font-weight-bold">Pilih Laptop Anda <span class="text-danger">*</span></label>
+                            <select name="laptop_id" id="laptop_id" class="form-control" required>
+                                <option value="">-- Pilih Perangkat Laptop --</option>
+                                @foreach($laptops as $laptop)
+                                <option value="{{ $laptop->id }}" {{ old('laptop_id') == $laptop->id ? 'selected' : '' }}>
+                                    {{ $laptop->brand }} {{ $laptop->model }} {{ $laptop->serial_number ? '(SN: ' . $laptop->serial_number . ')' : '' }}
+                                </option>
+                                @endforeach
+                            </select>
+                            <small class="form-text text-muted">
+                                Laptop belum ada di daftar? <a href="{{ route('laptops.index') }}">Tambah di menu Laptops</a>.
+                            </small>
+                        </div>
+
+                        {{-- 2. Pilih Layanan dari Bengkel Ini --}}
+                        <div class="form-group mb-3">
+                            <label for="service_id" class="font-weight-bold">Jenis Layanan Servis <span class="text-danger">*</span></label>
+                            <select name="service_id" id="service_id" class="form-control" required>
+                                <option value="">-- Pilih Layanan --</option>
+                                @foreach($selectedBengkel->services as $srv)
+                                @php
+                                $isSelected = old('service_id', $selectedService?->id) == $srv->id;
+                                @endphp
+                                <option value="{{ $srv->id }}" data-harga="{{ $srv->harga }}" {{ $isSelected ? 'selected' : '' }}>
+                                    {{ $srv->nama_layanan }} — Rp {{ number_format($srv->harga, 0, ',', '.') }}
+                                </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        {{-- 3. Tanggal Booking & Metode Servis --}}
+                        <div class="row">
+                            <div class="col-md-6 form-group mb-3">
+                                <label for="scheduled_at" class="font-weight-bold">Tanggal Booking <span class="text-danger">*</span></label>
+                                <input type="date"
+                                    name="scheduled_at"
+                                    id="scheduled_at"
+                                    class="form-control"
+                                    min="{{ date('Y-m-d') }}"
+                                    value="{{ old('scheduled_at', date('Y-m-d')) }}"
+                                    required>
+                            </div>
+
+                            <div class="col-md-6 form-group mb-3">
+                                <label for="service_method" class="font-weight-bold">Metode Servis <span class="text-danger">*</span></label>
+                                <select name="service_method" id="service_method" class="form-control" required>
+                                    <option value="walk-in" {{ old('service_method') === 'walk-in' ? 'selected' : '' }}>Walk-in (Antar Langsung ke Bengkel)</option>
+                                    <option value="on-site" {{ old('service_method') === 'on-site' ? 'selected' : '' }}>On-site (Teknisi ke Lokasi)</option>
+                                    <option value="delivery" {{ old('service_method') === 'delivery' ? 'selected' : '' }}>Delivery (Antar-Jemput Kurir)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        {{-- 4. Keluhan Kerusakan --}}
+                        <div class="form-group mb-4">
+                            <label for="issue" class="font-weight-bold">Keluhan / Detail Kerusakan <span class="text-danger">*</span></label>
+                            <textarea name="issue"
+                                id="issue"
+                                rows="3"
+                                class="form-control"
+                                placeholder="Contoh: Laptop cepat panas dan mati mendadak saat membuka aplikasi berat..."
+                                required>{{ old('issue') }}</textarea>
+                        </div>
+
+                        {{-- Estimasi Biaya & Tombol Submit --}}
+                        <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                            <div>
+                                <small class="text-muted d-block">Estimasi Biaya Layanan</small>
+                                <h5 class="font-weight-bold text-primary mb-0" id="estimasi-harga">
+                                    Rp {{ number_format($selectedService?->harga ?? 0, 0, ',', '.') }}
+                                </h5>
+                            </div>
+                            <button type="submit" class="btn btn-primary px-4 py-2 font-weight-bold">
+                                Konfirmasi Booking Servis
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            @endif
+
         </div>
     </div>
 </div>
 
-@if (session('error'))
-<div class="alert alert-danger alert-dismissible fade show" role="alert">
-    {{ session('error') }}
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-</div>
-@endif
-
-@if ($errors->any())
-<div class="alert alert-danger">
-    <ul class="mb-0">
-        @foreach ($errors->all() as $err)
-        <li>{{ $err }}</li>
-        @endforeach
-    </ul>
-</div>
-@endif
-
-@if ($laptops->isEmpty())
-<div class="alert alert-warning">
-    Anda belum memiliki data laptop terdaftar. Silakan tambahkan laptop terlebih dahulu di menu <strong>Laptops</strong> sebelum membuat booking.
-</div>
-@endif
-
-<div class="card mb-3">
-    <div class="card-body">
-        <form action="{{ route('bookings.store') }}" method="POST">
-            @csrf
-
-            <div class="row g-3">
-                <div class="col-md-12">
-                    <label for="laptop_id" class="form-label fw-semibold">Pilih Laptop Anda</label>
-                    <select id="laptop_id" name="laptop_id" class="form-select" required>
-                        <option value="" selected disabled>-- Pilih Laptop Terdaftar --</option>
-                        @foreach ($laptops as $laptop)
-                        <option value="{{ $laptop->id }}" @selected(old('laptop_id')==$laptop->id)>
-                            {{ $laptop->brand }} {{ $laptop->model }} {{ $laptop->serial_number ? "({$laptop->serial_number})" : '' }}
-                        </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div class="col-md-6">
-                    <label for="bengkel_id" class="form-label fw-semibold">Pilih Bengkel</label>
-                    <select id="bengkel_id" name="bengkel_id" class="form-select" required>
-                        <option value="">-- Pilih Bengkel Tujuan --</option>
-                        @foreach ($bengkels as $bengkel)
-                        <option value="{{ $bengkel->id }}" @selected(old('bengkel_id', request('bengkel_id'))==$bengkel->id) @disabled(! $bengkel->is_open)>
-                            {{ $bengkel->nama }} ({{ $bengkel->is_open ? 'Buka - Kuota ' . $bengkel->kuota_harian . '/hari' : 'Tutup' }})
-                        </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div class="col-md-6">
-                    <label for="service_id" class="form-label fw-semibold">Pilih Layanan Servis</label>
-                    <select id="service_id" name="service_id" class="form-select" required>
-                        <option value="" data-harga="0">-- Pilih Jenis Layanan --</option>
-                        @foreach ($bengkels as $bengkel)
-                        @foreach ($bengkel->services as $layanan)
-                        <option value="{{ $layanan->id }}" data-bengkel="{{ $bengkel->id }}" data-harga="{{ $layanan->harga }}" @selected(old('service_id')==$layanan->id)>
-                            {{ $layanan->nama_layanan }} - Rp {{ number_format($layanan->harga, 0, ',', '.') }}
-                        </option>
-                        @endforeach
-                        @endforeach
-                    </select>
-                </div>
-
-                <div class="col-md-6">
-                    <label for="scheduled_at" class="form-label fw-semibold">Tanggal Servis</label>
-                    <input type="date" id="scheduled_at" name="scheduled_at"
-                        value="{{ old('scheduled_at', date('Y-m-d')) }}"
-                        min="{{ date('Y-m-d') }}" class="form-control" required>
-                </div>
-
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold d-block">Metode Servis</label>
-                    <div class="pt-1">
-                        @foreach (['walk-in' => 'Walk-in', 'on-site' => 'On-site', 'delivery' => 'Delivery'] as $val => $label)
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="radio" name="service_method"
-                                id="metode_{{ $val }}" value="{{ $val }}"
-                                @checked(old('service_method', 'walk-in' )===$val)>
-                            <label class="form-check-label" for="metode_{{ $val }}">{{ $label }}</label>
-                        </div>
-                        @endforeach
-                    </div>
-                </div>
-
-                <div class="col-12">
-                    <label for="issue" class="form-label fw-semibold">Keluhan / Detail Kerusakan</label>
-                    <textarea id="issue" name="issue" rows="4" class="form-control" required
-                        placeholder="Jelaskan kendala laptop Anda...">{{ old('issue') }}</textarea>
-                </div>
-
-                <div class="col-12">
-                    <div class="p-3 rounded border bg-light-subtle d-flex justify-content-between align-items-center">
-                        <span class="fw-semibold">Total Biaya Otomatis</span>
-                        <span id="display_total_biaya" class="fs-5 fw-bold text-primary">Rp 0</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="d-flex justify-content-end gap-2 mt-4">
-                <a href="{{ route('bookings.index') }}" class="tc-btn tc-btn-outline">Batal</a>
-                <button type="submit" class="tc-btn tc-btn-primary">
-                    <i class="fa fa-save me-1"></i> Simpan Booking
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
-
 <script>
-    const bengkelSelect = document.getElementById('bengkel_id');
-    const serviceSelect = document.getElementById('service_id');
+    document.addEventListener('DOMContentLoaded', function() {
+        const selectService = document.getElementById('service_id');
+        const hargaText = document.getElementById('estimasi-harga');
+        if (!selectService || !hargaText) return;
 
-    function updateTotalBiaya() {
-        const selected = serviceSelect.options[serviceSelect.selectedIndex];
-        const harga = parseFloat(selected?.getAttribute('data-harga')) || 0;
-        document.getElementById('display_total_biaya').textContent = 'Rp ' + harga.toLocaleString('id-ID');
-    }
-
-    // Hanya tampilkan layanan milik bengkel yang dipilih
-    function filterLayanan() {
-        for (const option of serviceSelect.options) {
-            if (!option.dataset.bengkel) continue;
-            option.hidden = option.disabled = option.dataset.bengkel !== bengkelSelect.value;
+        function updateHarga() {
+            const opt = selectService.options[selectService.selectedIndex];
+            const harga = opt ? Number(opt.getAttribute('data-harga') || 0) : 0;
+            hargaText.textContent = 'Rp ' + harga.toLocaleString('id-ID');
         }
-        if (serviceSelect.options[serviceSelect.selectedIndex]?.disabled) serviceSelect.value = '';
-        updateTotalBiaya();
-    }
 
-    bengkelSelect.addEventListener('change', filterLayanan);
-    serviceSelect.addEventListener('change', updateTotalBiaya);
-    filterLayanan();
+        selectService.addEventListener('change', updateHarga);
+        updateHarga();
+    });
 </script>
 @endsection

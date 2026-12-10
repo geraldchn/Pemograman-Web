@@ -40,17 +40,24 @@ class User extends Authenticatable
         return $this->hasMany(Laptop::class);
     }
 
+    /**
+     * Teknisi, technician, dan admin bengkel adalah peran yang sama (pengelola bengkel),
+     * jadi saling dikenali apa pun nama yang dipakai di pengecekan.
+     */
     public function hasRole(string ...$roles): bool
     {
-        return in_array($this->role, $roles, true);
+        $samakan = fn (string $role) => in_array($role, [self::ROLE_TEKNISI, 'technician', self::ROLE_ADMIN_BENGKEL], true)
+            ? self::ROLE_ADMIN_BENGKEL
+            : $role;
+
+        return in_array($samakan((string) $this->role), array_map($samakan, $roles), true);
     }
 
     public function roleLabel(): string
     {
         return match ($this->role) {
             self::ROLE_ADMIN => 'Administrator',
-            self::ROLE_TEKNISI => 'Technician',
-            self::ROLE_ADMIN_BENGKEL => 'Workshop Admin',
+            self::ROLE_TEKNISI, self::ROLE_ADMIN_BENGKEL => 'Technician',
             default => 'Customer',
         };
     }

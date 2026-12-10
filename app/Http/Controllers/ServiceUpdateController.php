@@ -18,6 +18,8 @@ class ServiceUpdateController extends Controller
 {
     public function store(Request $request, ServiceBooking $booking): RedirectResponse
     {
+        $this->pastikanBolehKelola($booking);
+
         if ($booking->currentStatus()->isTerminal()) {
             return $this->back($booking)->with('error',
                 'This service is already '.strtolower($booking->currentStatus()->label()).'. Delete the last update first if it was a mistake.');
@@ -35,6 +37,8 @@ class ServiceUpdateController extends Controller
 
     public function update(Request $request, ServiceBooking $booking, ServiceUpdate $update): RedirectResponse
     {
+        $this->pastikanBolehKelola($booking);
+
         if (! $this->isLast($booking, $update)) {
             return $this->back($booking)->with('error', 'Only the latest update can be edited.');
         }
@@ -50,6 +54,8 @@ class ServiceUpdateController extends Controller
 
     public function destroy(ServiceBooking $booking, ServiceUpdate $update): RedirectResponse
     {
+        $this->pastikanBolehKelola($booking);
+
         if (! $this->isLast($booking, $update)) {
             return $this->back($booking)->with('error', 'Only the latest update can be deleted.');
         }
@@ -57,6 +63,16 @@ class ServiceUpdateController extends Controller
         $update->delete();
 
         return $this->back($booking)->with('success', 'Latest update deleted.');
+    }
+
+    /** Admin boleh semua booking; admin bengkel hanya booking di bengkel miliknya. */
+    private function pastikanBolehKelola(ServiceBooking $booking): void
+    {
+        abort_unless(
+            ServiceBooking::dikelolaOleh(auth()->user())->whereKey($booking->id)->exists(),
+            403,
+            'Anda hanya dapat mengubah status booking di bengkel Anda sendiri.'
+        );
     }
 
     private function isLast(ServiceBooking $booking, ServiceUpdate $update): bool
