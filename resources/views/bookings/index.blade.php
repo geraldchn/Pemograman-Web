@@ -66,14 +66,15 @@ $isManager = auth()->user()->hasRole('admin', 'admin_bengkel', 'teknisi');
                     @forelse ($bookings as $booking)
                     @php
                     $badgeClass = match($booking->status) {
-                    'received' => 'tc-badge tc-badge-accent',
-                    'diagnosing' => 'badge bg-info text-dark',
-                    'repairing' => 'badge bg-warning text-dark',
-                    'completed' => 'tc-badge tc-badge-success',
-                    'cancelled' => 'badge bg-danger',
-                    default => 'badge bg-secondary',
+                        'received' => 'tc-badge tc-badge-accent',
+                        'diagnosing' => 'badge bg-info text-dark',
+                        'repairing' => 'badge bg-warning text-dark',
+                        'completed' => 'tc-badge tc-badge-success',
+                        'cancelled' => 'badge bg-danger',
+                        default => 'badge bg-secondary',
                     };
                     $isCompleted = in_array(strtolower($booking->status), ['completed', 'selesai']);
+                    $isOwner = ($booking->laptop?->user_id === auth()->id()) || ($booking->user_id === auth()->id());
                     $payment = $booking->pembayaran;
                     $review = $booking->penilaian;
                     @endphp
@@ -100,9 +101,9 @@ $isManager = auth()->user()->hasRole('admin', 'admin_bengkel', 'teknisi');
                             @else
                             @php
                             $payBadge = match($payment->status_pembayaran) {
-                            'Lunas' => 'bg-success',
-                            'Menunggu Verifikasi' => 'bg-warning text-dark',
-                            default => 'bg-secondary',
+                                'Lunas' => 'bg-success',
+                                'Menunggu Verifikasi' => 'bg-warning text-dark',
+                                default => 'bg-secondary',
                             };
                             @endphp
                             <div>
@@ -113,25 +114,41 @@ $isManager = auth()->user()->hasRole('admin', 'admin_bengkel', 'teknisi');
                             <div class="mt-1 text-warning small">
                                 @for ($i = 1; $i <= 5; $i++)
                                     <i class="fa {{ $i <= $review->rating ? 'fa-star' : 'fa-star-o' }}"></i>
-                                    @endfor
-                                    <span class="text-muted">({{ $review->rating }}/5)</span>
+                                @endfor
+                                <span class="text-muted">({{ $review->rating }}/5)</span>
                             </div>
                             @endif
                             @endif
                         </td>
                         <td class="text-end text-nowrap">
-                            {{-- Alur 1: Servis selesai & belum bayar -> Muncul tombol Payment --}}
-                            @if ($isCompleted && ! $payment && ! $isManager)
+                            {{-- Tombol Bayar --}}
+                            @if ($isCompleted && ! $payment && ! $isManager && $isOwner)
                             <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#modalBayar{{ $booking->id }}">
                                 <i class="fa fa-credit-card"></i> Bayar
                             </button>
                             @endif
 
-                            {{-- Alur 2: Sudah bayar & belum review -> Muncul tombol Review --}}
-                            @if ($isCompleted && $payment && ! $review && ! $isManager)
+                            {{-- Tombol Beri Review --}}
+                            @if ($isCompleted && $payment && ! $review && ! $isManager && $isOwner)
                             <button type="button" class="btn btn-sm btn-warning text-dark" data-bs-toggle="modal" data-bs-target="#modalReview{{ $booking->id }}">
                                 <i class="fa fa-star"></i> Beri Review
                             </button>
+                            @endif
+
+                            {{-- Tombol Edit & Hapus Ulasan Milik Sendiri --}}
+                            @if ($review && ! $isManager && $isOwner)
+                            <button type="button" class="btn btn-sm btn-outline-warning text-dark" data-bs-toggle="modal" data-bs-target="#modalEditReview{{ $review->id }}">
+                                <i class="fa fa-pencil"></i> Edit Ulasan
+                            </button>
+
+                            <form action="{{ route('penilaian.destroy', $review) }}" method="POST" class="d-inline"
+                                  onsubmit="return confirm('Yakin ingin menghapus ulasan Anda untuk servis ini?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <i class="fa fa-trash"></i> Hapus Ulasan
+                                </button>
+                            </form>
                             @endif
 
                             {{-- Verifikasi Lunas untuk Admin / Admin Bengkel --}}
@@ -164,13 +181,15 @@ $isManager = auth()->user()->hasRole('admin', 'admin_bengkel', 'teknisi');
     </div>
 </div>
 
-{{-- Modal Payment & Review per Booking yang Selesai --}}
+{{-- Modal Payment, Beri Review, & Edit Ulasan --}}
 @foreach ($bookings as $booking)
 @php
 $isCompleted = in_array(strtolower($booking->status), ['completed', 'selesai']);
+$isOwner = ($booking->laptop?->user_id === auth()->id()) || ($booking->user_id === auth()->id());
+$review = $booking->penilaian;
 @endphp
 
-@if ($isCompleted && ! $booking->pembayaran)
+@if ($isCompleted && ! $booking->pembayaran && $isOwner)
 <div class="modal fade" id="modalBayar{{ $booking->id }}" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <form action="{{ route('pembayaran.store') }}" method="POST" class="modal-content">
@@ -209,7 +228,7 @@ $isCompleted = in_array(strtolower($booking->status), ['completed', 'selesai']);
 </div>
 @endif
 
-@if ($isCompleted && $booking->pembayaran && ! $booking->penilaian)
+@if ($isCompleted && $booking->pembayaran && ! $review && $isOwner)
 <div class="modal fade" id="modalReview{{ $booking->id }}" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <form action="{{ route('penilaian.store') }}" method="POST" class="modal-content">
@@ -242,6 +261,45 @@ $isCompleted = in_array(strtolower($booking->status), ['completed', 'selesai']);
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
                 <button type="submit" class="btn btn-warning text-dark fw-semibold">Kirim Review</button>
+            </div>
+        </form>
+    </div>
+</div>
+@endif
+
+@if ($review && $isOwner)
+<div class="modal fade" id="modalEditReview{{ $review->id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form action="{{ route('penilaian.update', $review) }}" method="POST" class="modal-content">
+            @csrf
+            @method('PUT')
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Ulasan - {{ $booking->workshop_name }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Layanan Servis</label>
+                    <input type="text" class="form-control" value="{{ $booking->code() }} - {{ $booking->service_name }}" readonly>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Rating Layanan (1 - 5) <span class="text-danger">*</span></label>
+                    <select name="rating" class="form-select" required>
+                        <option value="5" {{ (int) $review->rating === 5 ? 'selected' : '' }}>⭐⭐⭐⭐⭐ (5 - Sangat Puas)</option>
+                        <option value="4" {{ (int) $review->rating === 4 ? 'selected' : '' }}>⭐⭐⭐⭐ (4 - Puas)</option>
+                        <option value="3" {{ (int) $review->rating === 3 ? 'selected' : '' }}>⭐⭐⭐ (3 - Cukup)</option>
+                        <option value="2" {{ (int) $review->rating === 2 ? 'selected' : '' }}>⭐⭐ (2 - Kurang)</option>
+                        <option value="1" {{ (int) $review->rating === 1 ? 'selected' : '' }}>⭐ (1 - Sangat Kecewa)</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Ulasan Pengalaman Servis</label>
+                    <textarea name="ulasan" rows="3" class="form-control" placeholder="Perbarui ulasan Anda...">{{ old('ulasan', $review->ulasan) }}</textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary fw-semibold">Simpan Perubahan</button>
             </div>
         </form>
     </div>
