@@ -53,6 +53,80 @@
         }
     </style>
     <link href="{{ asset('css/techcare-polish.css') }}" rel="stylesheet">
+    <style>
+        /* Perbaikan Modal Dark Theme */
+        [data-bs-theme="dark"] .modal-content {
+            background-color: #131720 !important;
+            color: #f8fafc !important;
+            border: 1px solid #2d3748 !important;
+        }
+
+        [data-bs-theme="dark"] .modal-header,
+        [data-bs-theme="dark"] .modal-footer {
+            background-color: #1a202c !important;
+            border-color: #2d3748 !important;
+            color: #ffffff !important;
+        }
+
+        [data-bs-theme="dark"] .modal-header .modal-title {
+            color: #ffffff !important;
+        }
+
+        [data-bs-theme="dark"] .modal-header .btn-close {
+            filter: invert(1) grayscale(100%) brightness(200%) !important;
+        }
+
+        /* Perbaikan Kontras Tombol Edit Ulasan di Dark Theme */
+        [data-bs-theme="dark"] .btn-outline-warning {
+            color: #fbbf24 !important;
+            border-color: #fbbf24 !important;
+        }
+
+        [data-bs-theme="dark"] .btn-outline-warning:hover {
+            background-color: #fbbf24 !important;
+            color: #111827 !important;
+        }
+
+        /* 1. Buat tulisan tombol di kolom tabel benar-benar di tengah */
+        td .btn {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            text-align: center !important;
+            padding-left: 1rem !important;
+            padding-right: 1rem !important;
+            text-indent: 0 !important;
+        }
+
+        td .btn i:empty,
+        td .btn span:empty {
+            display: none !important;
+        }
+
+        /* 2. Samakan ukuran kotak ke-3 (form hapus) dengan baris 1 & 2 */
+        .btn-group {
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 4px !important;
+        }
+
+        .btn-group form {
+            display: inline-flex !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        .btn-group .btn {
+            width: 34px !important;
+            height: 34px !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            border-radius: 8px !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
+    </style>
 
     <script defer src="{{ asset('architectui/assets/scripts/main.js') }}"></script>
     <script defer src="{{ asset('js/techcare-laptop3d.js') }}"></script>
