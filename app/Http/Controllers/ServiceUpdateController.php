@@ -9,11 +9,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-/**
- * Admin only (enforced in routes/web.php).
- * Rules: add updates freely until the service is Completed/Cancelled;
- * only the LAST update can be edited (note only) or deleted.
- */
 class ServiceUpdateController extends Controller
 {
     public function store(Request $request, ServiceBooking $booking): RedirectResponse
@@ -65,7 +60,6 @@ class ServiceUpdateController extends Controller
         return $this->back($booking)->with('success', 'Latest update deleted.');
     }
 
-    /** Admin boleh semua booking; admin bengkel hanya booking di bengkel miliknya. */
     private function pastikanBolehKelola(ServiceBooking $booking): void
     {
         abort_unless(

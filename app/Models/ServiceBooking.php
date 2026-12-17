@@ -40,10 +40,6 @@ class ServiceBooking extends Model
         return $this->belongsTo(Laptop::class);
     }
 
-    /**
-     * Booking yang boleh dikelola staf: admin semuanya, admin bengkel hanya booking
-     * di bengkel miliknya, user lain tidak ada.
-     */
     public function scopeDikelolaOleh($query, User $user)
     {
         return match (true) {
@@ -58,10 +54,6 @@ class ServiceBooking extends Model
         return $this->belongsTo(Bengkel::class);
     }
 
-    /**
-     * Samakan kolom status (modul Booking) dengan progres terakhir (modul Tracking),
-     * lalu siapkan data servis untuk modul Penilaian jika servis sudah selesai.
-     */
     public function syncStatus(): void
     {
         $current =$this->latestUpdate()->first()?->status ?? ServiceStatus::Booked;
@@ -87,7 +79,6 @@ class ServiceBooking extends Model
         }
     }
 
-    /** Oldest first (chronological). */
     public function updates(): HasMany
     {
         return $this->hasMany(ServiceUpdate::class)->orderBy('id');

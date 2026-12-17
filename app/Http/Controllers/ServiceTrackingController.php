@@ -6,11 +6,6 @@ use App\Models\Laptop;
 use App\Models\ServiceBooking;
 use Illuminate\Http\Request;
 
-/**
- * Service Tracking: which laptops are in (or have been through) service, and where each stands.
- * Admin sees every laptop with a booking; a customer only their own.
- * Registering/editing laptops lives in the Laptops menu (LaptopController).
- */
 class ServiceTrackingController extends Controller
 {
     public function index(Request $request)
@@ -30,14 +25,12 @@ class ServiceTrackingController extends Controller
                     ->orWhere('serial_number', 'like', "%{$term}%")
                     ->orWhereHas('owner', fn ($o) => $o->where('name', 'like', "%{$term}%")));
             })
-            // most recently active service first
             ->orderByDesc(
                 \App\Models\ServiceBooking::select('id')->whereColumn('laptop_id', 'laptops.id')->latest('id')->limit(1)
             )
             ->paginate(9)
             ->withQueryString();
 
-        // Admin bengkel hanya melihat booking terakhir di bengkelnya, bukan di bengkel lain.
         if ($user->hasRole('admin_bengkel')) {
             $laptops->getCollection()->each(function ($laptop) use ($user) {
                 $laptop->setRelation('latestBooking', ServiceBooking::query()

@@ -16,11 +16,9 @@
 
 @push('styles')
 <style>
-    /* ---- 3D stage card ---- */
     .tc-stage { overflow: hidden; border: 0; background: radial-gradient(120% 90% at 50% 0%, #1b2233 0%, #0a0a0a 70%); }
     .tc-stage-body { padding: 0 .5rem; }
     .tc-stage-hint { text-align: center; font-size: .72rem; color: rgba(255,255,255,.5); padding: 0 0 .75rem; }
-    /* ---- Progress stepper ---- */
     .tc-stepper { display: flex; list-style: none; margin: 0; padding: 0; }
     .tc-stepper li { flex: 1; text-align: center; position: relative; font-size: .8rem; color: var(--tc-text-muted); }
     .tc-stepper li::before { content: ""; position: absolute; top: 15px; left: -50%; width: 100%; height: 3px; background: var(--tc-border); z-index: 0; }
@@ -36,7 +34,6 @@
                                   box-shadow: 0 0 0 5px rgba(var(--tc-accent-rgb), .22); }
     .tc-stepper.is-cancelled { opacity: .45; filter: grayscale(1); }
 
-    /* ---- Timeline ---- */
     .tc-timeline { list-style: none; margin: 0; padding: 0 0 0 1.75rem; position: relative; }
     .tc-timeline::before { content: ""; position: absolute; left: 11px; top: 6px; bottom: 6px; width: 2px; background: var(--tc-border); }
     .tc-timeline > li { position: relative; padding-bottom: 1.5rem; }
@@ -135,7 +132,6 @@
         </div>
     @else
     <div class="row">
-        {{-- ===== Left: service history ===== --}}
         <div class="col-lg-4 mb-3">
 @include('laptops._stage')
 @php
@@ -196,9 +192,7 @@
             </div>
         </div>
 
-        {{-- ===== Right: selected service ===== --}}
         <div class="col-lg-8">
-            {{-- ===== Data booking yang dikirim customer ===== --}}
             @php
                 $methodLabels = ['walk-in' => 'Walk-in', 'on-site' => 'On-site', 'delivery' => 'Delivery'];
                 $pemesan = $booking->user?->name ?? $laptop->owner?->name;
@@ -276,7 +270,6 @@
                 </div>
             </div>
 
-            {{-- ===== Staf (admin / admin bengkel): add update ===== --}}
             @if ($isStaff)
                 <div class="card mb-3">
                     <div class="card-header">Add progress update</div>
@@ -314,7 +307,6 @@
                 </div>
             @endif
 
-            {{-- ===== Timeline ===== --}}
             <div class="card mb-3">
                 <div class="card-header">Progress timeline</div>
                 <div class="card-body">
@@ -365,7 +357,6 @@
                             </li>
                         @endforeach
 
-                        {{-- origin of every timeline --}}
                         <li>
                             <span class="t-dot c-muted"><i class="fa {{ \App\Enums\ServiceStatus::Booked->icon() }}"></i></span>
                             <strong>Booking created</strong>

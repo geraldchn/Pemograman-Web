@@ -10,12 +10,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
-/**
- * Laptops and their service progress.
- *  - index/show: admin sees every laptop, a customer only their own.
- *  - create/store/edit/update/destroy: customers (own laptops only) and admin
- *    (any laptop, and may choose which customer owns it).
- */
 class LaptopController extends Controller
 {
     public function index(Request $request)
@@ -44,10 +38,8 @@ class LaptopController extends Controller
     {
         $user = $request->user();
 
-        // Admin bengkel hanya melihat booking di bengkelnya, bukan seluruh riwayat laptop.
         $staffBengkel = $user->hasRole(User::ROLE_ADMIN_BENGKEL) && $laptop->user_id !== $user->id;
 
-        // Customers must not learn that other people's laptops exist.
         abort_unless($user->hasRole('admin') || $laptop->user_id === $user->id || $staffBengkel, 404);
 
         $laptop->load('owner');
@@ -63,7 +55,7 @@ class LaptopController extends Controller
         abort_if($request->filled('booking') && ! $booking, 404);
 
         $updates = $booking
-            ? $booking->updates()->with('author')->get()->reverse()->values()   // newest first
+            ? $booking->updates()->with('author')->get()->reverse()->values()
             : collect();
 
         $current = $booking?->currentStatus();
@@ -131,7 +123,6 @@ class LaptopController extends Controller
     {
         $this->canManageOrFail($request, $laptop);
 
-        // Deleting would also erase every service booking and progress timeline.
         if ($laptop->bookings()->exists()) {
             return redirect()->route('laptops.show', $laptop)
                 ->with('error', 'This laptop has a service history, so it cannot be deleted.');

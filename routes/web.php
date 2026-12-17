@@ -57,13 +57,10 @@ Route::middleware('auth')->group(function () {
     Route::patch('/bookings/{booking}/reschedule', [ServiceBookingController::class, 'reschedule'])->name('bookings.reschedule');
     Route::patch('/bookings/{booking}/cancel', [ServiceBookingController::class, 'cancel'])->name('bookings.cancel');
 
-    // Service progress per laptop: customers see their own laptops, admin sees all.
-    // Service progress per laptop
     Route::middleware('role:customer,admin')->group(function () {
         Route::get('/laptops', [LaptopController::class, 'index'])->name('laptops.index');
     });
 
-    // Progres servis: customer (laptop sendiri), admin (semua), admin bengkel (booking di bengkelnya).
     Route::middleware('role:customer,admin,admin_bengkel')->group(function () {
         Route::get('/service-tracking', [ServiceTrackingController::class, 'index'])->name('tracking.index');
         Route::get('/laptops/{laptop}', [LaptopController::class, 'show'])->whereNumber('laptop')->name('laptops.show');
@@ -79,7 +76,6 @@ Route::middleware('auth')->group(function () {
         Route::delete('/laptops/{laptop}', [LaptopController::class, 'destroy'])->whereNumber('laptop')->name('laptops.destroy');
     });
 
-    // Admin dan admin bengkel (bengkelnya sendiri): tambah update / ubah catatan terakhir / hapus update terakhir.
     Route::middleware('role:admin,admin_bengkel')->prefix('bookings/{booking}/updates')->scopeBindings()->group(function () {
         Route::post('/', [ServiceUpdateController::class, 'store'])->name('updates.store');
         Route::put('/{update}', [ServiceUpdateController::class, 'update'])->name('updates.update');

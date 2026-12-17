@@ -2,10 +2,6 @@
 
 namespace App\Enums;
 
-/**
- * Status of a laptop service. The current status of a booking is the status of
- * its latest update (or Booked when there are no updates yet).
- */
 enum ServiceStatus: string
 {
     case Booked = 'booked';
@@ -33,7 +29,6 @@ enum ServiceStatus: string
         };
     }
 
-    /** Matches the status color mapping in the Style Guide. */
     public function color(): string
     {
         return match ($this) {
@@ -64,7 +59,6 @@ enum ServiceStatus: string
         };
     }
 
-    /** Position on the progress bar (0-6). Cancelled is off the path. */
     public function step(): ?int
     {
         return match ($this) {
@@ -79,13 +73,11 @@ enum ServiceStatus: string
         };
     }
 
-    /** Completed and Cancelled end the service: no more updates can be added. */
     public function isTerminal(): bool
     {
         return $this === self::Completed || $this === self::Cancelled;
     }
 
-    /** Suggested next status for the "Add update" form. */
     public function suggestedNext(): self
     {
         return match ($this) {
@@ -100,7 +92,6 @@ enum ServiceStatus: string
         };
     }
 
-    /** Statuses an admin can pick (Booked is implicit when the booking is created). */
     public static function selectable(): array
     {
         return array_values(array_filter(self::cases(), fn (self $s) => $s !== self::Booked));
