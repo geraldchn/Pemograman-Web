@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\ServiceStatus;
 use App\Models\Bengkel;
 use App\Models\Laptop;
 use App\Models\ServiceBooking;
+use App\Models\Servis;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class ServiceBookingController extends Controller
 {
@@ -139,13 +140,20 @@ class ServiceBookingController extends Controller
             return back()->with('error', 'Booking hanya dapat dibatalkan sebelum status Repairing.');
         }
 
-        // Dicatat di timeline agar Service Tracking ikut berubah; status booking tersinkron otomatis.
-        $booking->updates()->create([
-            'user_id' => Auth::id(),
-            'status'  => ServiceStatus::Cancelled,
-            'note'    => 'Booking dibatalkan oleh pelanggan.',
-        ]);
+        $kode = $booking->code();
 
-        return redirect()->route('bookings.index')->with('success', 'Booking berhasil dibatalkan.');
+        DB::transaction(function () use ($booking, $kode) {
+            // Hapus data relasi anak dulu agar tidak kena error foreign key
+            $booking->pembayaran()->delete();
+            $booking->penilaian()->delete();
+            $booking->updates()->reorder()->delete();
+            Servis::where('kode_servis', $kode)->delete();
+
+            // Query SQL DELETE murni ke tabel service_bookings
+            $booking->delete();
+        });
+
+        return redirect()->route('bookings.index')
+            ->with('success', "Booking {$kode} berhasil dibatalkan dan dihapus permanen.");
     }
 }
