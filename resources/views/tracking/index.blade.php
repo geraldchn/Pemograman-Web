@@ -37,9 +37,9 @@
     @endif
 
     <div class="row g-3">
-        @forelse ($laptops as $laptop)
+        @forelse ($bookings as $booking)
             @php
-                $booking = $laptop->latestBooking;
+                $laptop = $booking->laptop;
                 $status = $booking->currentStatus();
                 $last = $booking->latestUpdate;
             @endphp
@@ -78,7 +78,7 @@
                             @endif
                         </div>
 
-                        <a href="{{ route('laptops.show', ['laptop' => $laptop, 'from' => 'tracking']) }}"
+                        <a href="{{ route('laptops.show', ['laptop' => $laptop, 'booking' => $booking->id]) }}"
                            class="tc-btn tc-btn-primary mt-auto align-self-start">View progress</a>
                     </div>
                 </div>
@@ -87,9 +87,9 @@
             <div class="col-12">
                 <div class="card"><div class="card-body text-center py-5">
                     @if ($isAdmin && request()->filled('q'))
-                        <span class="text-muted">No laptops found.</span>
+                        <span class="text-muted">No bookings found.</span>
                     @elseif ($isAdmin)
-                        <span class="text-muted">No laptop has a service booking yet.</span>
+                        <span class="text-muted">There is no service booking yet.</span>
                     @else
                         <p class="text-muted mb-3">Nothing is being serviced right now. Once you book a service, its progress will show up here.</p>
                         <a href="{{ route('laptops.index') }}" class="tc-btn tc-btn-outline">Go to My Laptops</a>
@@ -99,5 +99,5 @@
         @endforelse
     </div>
 
-    <div class="mt-3">{{ $laptops->links() }}</div>
+    <div class="mt-3">{{ $bookings->links() }}</div>
 @endsection
