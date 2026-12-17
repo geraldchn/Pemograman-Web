@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Techcare')</title>
     <script>
-        document.documentElement.setAttribute('data-bs-theme', localStorage.getItem('theme') || 'light');
+        document.documentElement.setAttribute('data-bs-theme', 'dark'); // tema selalu gelap
     </script>
     <link rel="icon" type="image/png" href="{{ asset('images/logo/favicon.png') }}">
     <link href="{{ asset('architectui/assets/styles/main.css') }}" rel="stylesheet">

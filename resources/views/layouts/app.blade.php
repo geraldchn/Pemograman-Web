@@ -10,7 +10,7 @@
 
     <title>@yield('title', 'Techcare')</title>
     <script>
-        document.documentElement.setAttribute('data-bs-theme', localStorage.getItem('theme') || 'light');
+        document.documentElement.setAttribute('data-bs-theme', 'dark'); // tema selalu gelap
     </script>
 
     <link rel="icon" type="image/png" href="{{ asset('images/logo/favicon.png') }}">
@@ -175,9 +175,6 @@
                 </div>
 
                 <div class="app-header-right">
-                    <button type="button" id="theme-toggle" class="btn btn-sm btn-outline-secondary me-3" title="Toggle theme">
-                        <i class="fa fa-moon" id="theme-icon"></i>
-                    </button>
                     <div class="header-btn-lg pe-0">
                         <div class="widget-content p-0">
                             <div class="widget-content-wrapper">
@@ -329,24 +326,11 @@
         const html = document.documentElement;
         const header = document.querySelector('.app-header');
         const sidebar = document.querySelector('.app-sidebar');
-        const icon = document.getElementById('theme-icon');
 
-        function applyTheme(theme) {
-            const dark = theme === 'dark';
-            html.setAttribute('data-bs-theme', theme);
-            header.classList.toggle('bg-dark', dark);
-            header.classList.toggle('header-text-light', dark);
-            sidebar.classList.toggle('bg-dark', dark);
-            sidebar.classList.toggle('sidebar-text-light', dark);
-            icon.className = dark ? 'fa fa-sun' : 'fa fa-moon';
-            localStorage.setItem('theme', theme);
-        }
-
-        applyTheme(localStorage.getItem('theme') || 'light');
-
-        document.getElementById('theme-toggle').addEventListener('click', function() {
-            applyTheme(html.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark');
-        });
+        // Tema selalu gelap (tidak ada tombol pengganti tema).
+        html.setAttribute('data-bs-theme', 'dark');
+        header.classList.add('bg-dark', 'header-text-light');
+        sidebar.classList.add('bg-dark', 'sidebar-text-light');
     });
 </script>
 
