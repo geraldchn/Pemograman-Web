@@ -46,11 +46,23 @@ class User extends Authenticatable
      */
     public function hasRole(string ...$roles): bool
     {
-        $samakan = fn (string $role) => in_array($role, [self::ROLE_TEKNISI, 'technician', self::ROLE_ADMIN_BENGKEL], true)
-            ? self::ROLE_ADMIN_BENGKEL
-            : $role;
+        $roleUser = $this->role;
 
-        return in_array($samakan((string) $this->role), array_map($samakan, $roles), true);
+        if ($roleUser === 'teknisi' || $roleUser === 'technician') {
+            $roleUser = 'admin_bengkel';
+        }
+
+        foreach ($roles as $roleDiminta) {
+            if ($roleDiminta === 'teknisi' || $roleDiminta === 'technician') {
+                $roleDiminta = 'admin_bengkel';
+            }
+
+            if ($roleUser === $roleDiminta) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function roleLabel(): string
