@@ -4,11 +4,11 @@
 
 @section('content')
 @php
-    $isManager = auth()->user()->hasRole('admin', 'admin_bengkel', 'teknisi');
-    $isOwner = ($booking->laptop?->user_id === auth()->id()) || ($booking->user_id === auth()->id());
-    $isCompleted = in_array(strtolower($booking->status), ['completed', 'selesai']);
-    $payment = $booking->pembayaran;
-    $review = $booking->penilaian;
+$isManager = auth()->user()->hasRole('admin', 'admin_bengkel', 'teknisi');
+$isOwner = ($booking->laptop?->user_id === auth()->id()) || ($booking->user_id === auth()->id());
+$isCompleted = in_array(strtolower($booking->status), ['completed', 'selesai']);
+$payment = $booking->pembayaran;
+$review = $booking->penilaian;
 @endphp
 
 <div class="app-page-title">
@@ -42,7 +42,7 @@
             </button>
 
             <form action="{{ route('penilaian.destroy', $review) }}" method="POST" class="d-inline"
-                  onsubmit="return confirm('Yakin ingin menghapus ulasan Anda untuk servis ini?')">
+                onsubmit="return confirm('Yakin ingin menghapus ulasan Anda untuk servis ini?')">
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="btn btn-sm btn-outline-danger">
@@ -129,19 +129,19 @@
                 <th>Status Pembayaran</th>
                 <td>
                     @if (! $isCompleted)
-                        <span class="text-muted">Menunggu servis selesai</span>
+                    <span class="text-muted">Menunggu servis selesai</span>
                     @elseif (! $payment)
-                        <span class="badge bg-secondary">Belum Dibayar</span>
+                    <span class="badge bg-secondary">Belum Dibayar</span>
                     @else
-                        @php
-                            $payBadge = match($payment->status_pembayaran) {
-                                'Lunas' => 'bg-success',
-                                'Menunggu Verifikasi' => 'bg-warning text-dark',
-                                default => 'bg-secondary',
-                            };
-                        @endphp
-                        <span class="badge {{ $payBadge }}">{{ $payment->status_pembayaran }}</span>
-                        <span class="text-muted ms-1">({{ $payment->metode_pembayaran }})</span>
+                    @php
+                    $payBadge = match($payment->status_pembayaran) {
+                    'Lunas' => 'bg-success',
+                    'Menunggu Verifikasi' => 'bg-warning text-dark',
+                    default => 'bg-secondary',
+                    };
+                    @endphp
+                    <span class="badge {{ $payBadge }}">{{ $payment->status_pembayaran }}</span>
+                    <span class="text-muted ms-1">({{ $payment->metode_pembayaran }})</span>
                     @endif
                 </td>
             </tr>
@@ -169,14 +169,15 @@
             </div>
 
             <div class="col-md-6 text-md-end">
-                <form action="{{ route('bookings.cancel', $booking) }}" method="POST"
-                    onsubmit="return confirm('Yakin ingin membatalkan booking ini?')">
+                {{-- Form tanpa tombol: dikirim dari tombol "Ya, Batalkan & Hapus" di modal #cancelModal --}}
+                <form id="cancel-form" action="{{ route('bookings.cancel', $booking) }}" method="POST">
                     @csrf
                     @method('PATCH')
-                    <button type="submit" class="btn btn-danger">
-                        <i class="fa fa-times me-1"></i> Batalkan Booking
-                    </button>
                 </form>
+
+                <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#cancelModal">
+                    <i class="fa fa-times me-1"></i> Batalkan & Hapus Booking
+                </button>
             </div>
         </div>
         @endif
@@ -191,13 +192,35 @@
         <div class="text-warning">
             @for ($i = 1; $i <= 5; $i++)
                 <i class="fa {{ $i <= $review->rating ? 'fa-star' : 'fa-star-o' }}"></i>
-            @endfor
-            <span class="text-muted ms-1">({{ $review->rating }}/5)</span>
+                @endfor
+                <span class="text-muted ms-1">({{ $review->rating }}/5)</span>
         </div>
     </div>
     <div class="card-body">
         <p class="mb-1">{{ $review->ulasan ?: 'Tidak ada komentar tambahan.' }}</p>
         <small class="text-muted">Terakhir diperbarui: {{ $review->updated_at?->format('d M Y, H:i') }}</small>
+    </div>
+</div>
+@endif
+
+{{-- Modal Konfirmasi Batalkan Booking --}}
+@if ($booking->status === 'received')
+<div class="modal fade" id="cancelModal" tabindex="-1" aria-labelledby="cancelModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="cancelModalLabel">Batalkan Booking?</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body">
+                Booking <strong>{{ $booking->code() }}</strong> beserta data pembayaran dan
+                penilaiannya akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Kembali</button>
+                <button type="submit" form="cancel-form" class="btn btn-danger">Ya, Batalkan & Hapus</button>
+            </div>
+        </div>
     </div>
 </div>
 @endif
@@ -321,6 +344,16 @@
     </div>
 </div>
 @endif
+
+<style>
+    /* Hilangkan garis/bayangan terang di sekeliling area modal */
+    .modal .modal-dialog {
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        outline: 0 !important;
+    }
+</style>
 
 <script>
     document.addEventListener('DOMContentLoaded', function() {
