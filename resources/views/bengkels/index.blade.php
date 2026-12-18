@@ -3,6 +3,88 @@
 @section('title', 'Kelola Profil Bengkel - Techcare')
 
 @section('content')
+<style>
+    .bengkel-actions {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        flex-wrap: nowrap;
+    }
+
+    .bengkel-actions form {
+        margin: 0;
+        padding: 0;
+        display: inline-flex;
+    }
+
+    .bengkel-action-btn {
+        width: 34px;
+        height: 34px;
+        padding: 0 !important;
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px !important;
+        border-width: 1px;
+        border-style: solid;
+        text-decoration: none;
+        transition: all 0.15s ease-in-out;
+        cursor: pointer;
+        line-height: 1;
+    }
+
+    .bengkel-action-btn svg {
+        width: 16px;
+        height: 16px;
+        display: block;
+        flex-shrink: 0;
+        fill: none;
+        stroke: currentColor;
+    }
+
+    .bengkel-action-view {
+        color: #38bdf8 !important;
+        background-color: rgba(56, 189, 248, 0.14) !important;
+        border-color: rgba(56, 189, 248, 0.45) !important;
+    }
+    .bengkel-action-view:hover {
+        color: #0f172a !important;
+        background-color: #38bdf8 !important;
+        border-color: #38bdf8 !important;
+    }
+
+    .bengkel-action-edit {
+        color: #fbbf24 !important;
+        background-color: rgba(251, 191, 36, 0.14) !important;
+        border-color: rgba(251, 191, 36, 0.45) !important;
+    }
+    .bengkel-action-edit:hover {
+        color: #0f172a !important;
+        background-color: #fbbf24 !important;
+        border-color: #fbbf24 !important;
+    }
+
+    .bengkel-action-delete {
+        color: #f87171 !important;
+        background-color: rgba(248, 113, 113, 0.14) !important;
+        border-color: rgba(248, 113, 113, 0.45) !important;
+    }
+    .bengkel-action-delete:hover {
+        color: #0f172a !important;
+        background-color: #f87171 !important;
+        border-color: #f87171 !important;
+    }
+
+    .bengkel-action-locked {
+        color: #94a3b8 !important;
+        background-color: rgba(148, 163, 184, 0.12) !important;
+        border-color: rgba(148, 163, 184, 0.35) !important;
+        cursor: not-allowed;
+        opacity: 0.85 !important;
+    }
+</style>
+
 <div class="app-page-title">
     <div class="page-title-wrapper">
         <div class="page-title-heading">
@@ -100,33 +182,70 @@
                             <form action="{{ route('bengkels.toggle-status', $bengkel) }}" method="POST" class="d-inline">
                                 @csrf
                                 @method('PATCH')
-                                <button type="submit" class="btn btn-sm {{ $bengkel->is_open ? 'btn-success' : 'btn-secondary' }}"
+                                <button type="submit"
+                                        class="btn btn-sm d-inline-flex align-items-center justify-content-center gap-1 {{ $bengkel->is_open ? 'btn-success' : 'btn-secondary' }}"
                                         title="Klik untuk mengubah status buka/tutup">
-                                    <i class="fa {{ $bengkel->is_open ? 'fa-door-open' : 'fa-door-closed' }} me-1"></i>
-                                    {{ $bengkel->is_open ? 'Buka' : 'Tutup' }}
+                                    @if ($bengkel->is_open)
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <circle cx="12" cy="12" r="10"/>
+                                            <path d="M9 12l2 2 4-4"/>
+                                        </svg>
+                                        <span>Buka</span>
+                                    @else
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <circle cx="12" cy="12" r="10"/>
+                                            <line x1="15" y1="9" x2="9" y2="15"/>
+                                            <line x1="9" y1="9" x2="15" y2="15"/>
+                                        </svg>
+                                        <span>Tutup</span>
+                                    @endif
                                 </button>
                             </form>
                         </td>
-                        <td class="text-center pe-4">
-                            <div class="btn-group btn-group-sm" role="group">
-                                <a href="{{ route('bengkels.show', $bengkel) }}" class="btn btn-outline-info" title="Lihat Tampilan Customer">
-                                    <i class="fa fa-eye"></i>
+                        <td class="text-center pe-4 text-nowrap">
+                            <div class="bengkel-actions">
+                                <a href="{{ route('bengkels.show', $bengkel) }}"
+                                   class="bengkel-action-btn bengkel-action-view"
+                                   title="Lihat Tampilan Customer" aria-label="Lihat Tampilan Customer">
+                                    <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                        <circle cx="12" cy="12" r="3"/>
+                                    </svg>
                                 </a>
-                                <a href="{{ route('bengkels.edit', $bengkel) }}" class="btn btn-outline-warning" title="Edit Profil">
-                                    <i class="fa fa-edit"></i>
+                                <a href="{{ route('bengkels.edit', $bengkel) }}"
+                                   class="bengkel-action-btn bengkel-action-edit"
+                                   title="Edit Profil" aria-label="Edit Profil">
+                                    <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                                    </svg>
                                 </a>
                                 @if ($punyaBooking)
-                                    <button type="button" class="btn btn-outline-secondary" disabled
-                                            title="Tidak dapat dihapus karena sudah memiliki booking">
-                                        <i class="fa fa-lock"></i>
+                                    <button type="button"
+                                            class="bengkel-action-btn bengkel-action-locked"
+                                            disabled
+                                            title="Tidak dapat dihapus karena sudah memiliki booking"
+                                            aria-label="Tidak dapat dihapus karena sudah memiliki booking">
+                                        <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                                            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                                        </svg>
                                     </button>
                                 @else
                                     <form action="{{ route('bengkels.destroy', $bengkel) }}" method="POST"
-                                          onsubmit="return confirm('Yakin ingin menghapus bengkel {{ $bengkel->nama }}?');">
+                                          data-nama="{{ $bengkel->nama }}"
+                                          onsubmit="return confirm('Yakin ingin menghapus bengkel ' + this.dataset.nama + '?');">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn btn-outline-danger" title="Hapus Bengkel">
-                                            <i class="fa fa-trash"></i>
+                                        <button type="submit"
+                                                class="bengkel-action-btn bengkel-action-delete"
+                                                title="Hapus Bengkel" aria-label="Hapus Bengkel">
+                                            <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <polyline points="3 6 5 6 21 6"/>
+                                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                                                <line x1="10" y1="11" x2="10" y2="17"/>
+                                                <line x1="14" y1="11" x2="14" y2="17"/>
+                                            </svg>
                                         </button>
                                     </form>
                                 @endif
