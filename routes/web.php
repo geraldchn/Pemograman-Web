@@ -76,10 +76,10 @@ Route::middleware('auth')->group(function () {
         Route::delete('/laptops/{laptop}', [LaptopController::class, 'destroy'])->whereNumber('laptop')->name('laptops.destroy');
     });
 
-    Route::middleware('role:admin,admin_bengkel')->group(function () {
-        Route::post('/bookings/{booking}/updates', [ServiceUpdateController::class, 'store'])->name('updates.store');
-        Route::put('/updates/{update}', [ServiceUpdateController::class, 'update'])->name('updates.update');
-        Route::delete('/updates/{update}', [ServiceUpdateController::class, 'destroy'])->name('updates.destroy');
+    Route::middleware('role:admin,admin_bengkel')->prefix('bookings/{booking}/updates')->scopeBindings()->group(function () {
+        Route::post('/', [ServiceUpdateController::class, 'store'])->name('updates.store');
+        Route::put('/{update}', [ServiceUpdateController::class, 'update'])->name('updates.update');
+        Route::delete('/{update}', [ServiceUpdateController::class, 'destroy'])->name('updates.destroy');
     });
 
     // Admin only: manage all users.

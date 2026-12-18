@@ -249,7 +249,8 @@
 
                             @if (auth()->user()->hasRole('admin', 'admin_bengkel', 'technician', 'customer'))
                             @php
-                            $trackingActive = request()->routeIs('tracking.*') || request()->routeIs('laptops.show');
+                            $trackingActive = request()->routeIs('tracking.*')
+                            || (request()->routeIs('laptops.show') && request('from') === 'tracking');
                             $laptopsActive = request()->routeIs('laptops.*') && ! $trackingActive;
                             @endphp
 
